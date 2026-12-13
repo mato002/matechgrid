@@ -68,7 +68,7 @@
             @if($products->isNotEmpty())
                 <div class="products-card-grid">
                     @foreach($products as $product)
-                        <article class="product-card product-card-premium">
+                        <article class="product-card product-card-premium" style="--card-index: {{ $loop->index }}">
                             <div class="product-visual product-visual-premium visual-{{ $loop->iteration % 3 + 1 }}">
                                 @if($product->image)
                                     <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}" alt="{{ $product->name }}" loading="lazy">

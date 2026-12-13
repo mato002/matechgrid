@@ -1,0 +1,23 @@
+.inquiry-reply-panel{margin-top:28px;padding-top:23px;border-top:1px solid #e5eaf1}
+.inquiry-reply-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:16px}
+.inquiry-reply-heading .eyebrow{margin:0 0 5px;font-size:9px}
+.inquiry-reply-heading h2{margin:0;color:#102b70;font-size:19px}
+.inquiry-reply-heading>.button{flex:none}
+.inquiry-mail-config-notice{display:grid;gap:4px;margin:0 0 16px;padding:12px 14px;border:1px solid #f4d79d;border-radius:4px;background:#fff8e8;color:#79540c;font-size:11px;line-height:1.55}
+.inquiry-mail-config-notice strong{font-size:12px}
+.inquiry-mail-config-notice span{color:#806a3e}
+.inquiry-reply-history{margin:20px 0;border:1px solid #e3e9f1;background:#f9fbfd}
+.inquiry-reply-history>h3{margin:0;padding:11px 14px;border-bottom:1px solid #e3e9f1;color:#3a4b63;font-size:12px}
+.inquiry-reply-item{padding:13px 14px;border-bottom:1px solid #e8edf3}
+.inquiry-reply-item:last-child{border-bottom:0}
+.inquiry-reply-item>div{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}
+.inquiry-reply-item>div strong{color:#1d3455;font-size:11px}
+.inquiry-reply-item time,.inquiry-reply-item small{color:#78879a;font-size:10px}
+.inquiry-reply-item>b{display:block;color:#263750;font-size:11px}
+.inquiry-reply-item>p{margin:6px 0;color:#4c5e75;font-size:11px;line-height:1.65;white-space:pre-wrap}
+.inquiry-reply-form{padding:15px;border:1px solid #e3e9f1;border-radius:4px;background:#fbfcfe}
+.inquiry-reply-form label{display:grid;gap:6px;color:#45556c;font-size:11px;font-weight:700}
+.inquiry-reply-form textarea{min-height:150px;resize:vertical;font-size:12px;line-height:1.6}
+.inquiry-reply-form input{font-size:12px}
+.inquiry-reply-error{padding:9px 11px;border:1px solid #f0c8cc;border-radius:3px;background:#fff1f2;color:#9f1d2d;font-size:11px}
+@media(max-width:700px){.inquiry-reply-heading{align-items:flex-start;flex-direction:column}.inquiry-reply-heading>.button{width:100%}.inquiry-reply-form button{width:100%}.inquiry-reply-item>div{align-items:flex-start;flex-direction:column;gap:3px}}

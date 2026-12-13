@@ -31,8 +31,10 @@ class PublicSiteController extends Controller
     public function about()
     {
         $company = Setting::get('company_name', 'MatechGrid Softwares');
+        $services = Service::where('published', true)->orderBy('title')->take(4)->get();
+        $aboutHeroImage = Setting::get('about_hero_image');
 
-        return view('site.page', ['title' => 'About '.$company, 'eyebrow' => 'Who we are', 'intro' => 'We build practical, reliable software that helps businesses work better.', 'sections' => [['title' => 'Our mission', 'body' => 'To help businesses solve real operational challenges through thoughtful software and dependable technology.'], ['title' => 'Our vision', 'body' => 'A future where every organization can use technology that fits the way it works and supports where it wants to go.'], ['title' => 'Values that guide our work', 'body' => 'Business first. Practical solutions. Clear collaboration. Responsible delivery. Ongoing support.'], ['title' => 'What we do', 'body' => 'MatechGrid develops business software, web and mobile applications, integrations, automation, and technology services for organizations across industries.'], ['title' => 'Our approach', 'body' => 'We listen first, shape a clear plan, design the experience and architecture, develop and integrate, test and deploy, then maintain and improve the solution.'], ['title' => 'Technology capabilities', 'body' => 'Our current website and application work uses Laravel, PHP, JavaScript, MySQL, HTML and CSS. Other technologies are selected to match project requirements.'], ['title' => 'Why work with MatechGrid', 'body' => 'We focus on your business requirements, offer customizable software options, plan for growth, and stay available for support and ongoing improvements.']]]);
+        return view('site.about', compact('company', 'services', 'aboutHeroImage'));
     }
 
     public function products(Request $request)
@@ -58,7 +60,7 @@ class PublicSiteController extends Controller
         match ($sort) {
             'newest' => $productQuery->latest('created_at'),
             'name' => $productQuery->orderBy('name')->orderBy('id'),
-            default => $productQuery->orderByDesc('featured')->latest('updated_at'),
+            default => $productQuery->orderByDesc('featured')->latest('updated_at')->orderBy('id'),
         };
 
         $products = $productQuery->paginate(9)->withQueryString();
@@ -97,7 +99,10 @@ class PublicSiteController extends Controller
 
     public function services()
     {
-        return view('site.cards', ['title' => 'Services', 'eyebrow' => 'How we help', 'intro' => 'Technology services grounded in your business goals.', 'items' => Service::where('published', true)->orderBy('title')->get(), 'kind' => 'service']);
+        $services = Service::where('published', true)->orderBy('title')->paginate(9)->withQueryString();
+        $servicesHeroImage = Setting::get('services_hero_image');
+
+        return view('site.services', compact('services', 'servicesHeroImage'));
     }
 
     public function service(Service $service)
@@ -165,8 +170,8 @@ class PublicSiteController extends Controller
 
     public function sitemap()
     {
-        $urls = collect([URL::to('/'), URL::to('/about'), URL::to('/products'), URL::to('/services'), URL::to('/portfolio'), URL::to('/insights'), URL::to('/industries'), URL::to('/contact'), URL::to('/privacy-policy'), URL::to('/terms')])->merge(Product::where('published', true)->get()->map(fn ($p) => route('products.show', $p->slug)))->merge(Service::where('published', true)->get()->map(fn ($s) => route('services.show', $s->slug)))->merge(Project::where('published', true)->get()->map(fn ($p) => route('portfolio.show', $p->slug)))->merge(Industry::where('published', true)->get()->map(fn ($i) => route('industries.show', $i->slug)))->merge(Post::where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())->get()->map(fn ($p) => route('blog.show',$p->slug)));
+        $urls = collect([URL::to('/'), URL::to('/about'), URL::to('/products'), URL::to('/services'), URL::to('/portfolio'), URL::to('/insights'), URL::to('/industries'), URL::to('/contact'), URL::to('/privacy-policy'), URL::to('/terms')])->merge(Product::where('published', true)->get()->map(fn ($p) => route('products.show', $p->slug)))->merge(Service::where('published', true)->get()->map(fn ($s) => route('services.show', $s->slug)))->merge(Project::where('published', true)->get()->map(fn ($p) => route('portfolio.show', $p->slug)))->merge(Industry::where('published', true)->get()->map(fn ($i) => route('industries.show', $i->slug)))->merge(Post::where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())->get()->map(fn ($p) => route('blog.show', $p->slug)));
 
-        return response()->view('site.sitemap',['urls' => $urls])->header('Content-Type','application/xml');
+        return response()->view('site.sitemap', ['urls' => $urls])->header('Content-Type', 'application/xml');
     }
 }

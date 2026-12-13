@@ -1,2 +1,65 @@
 @extends('admin.layout')
-@section('content')<div class="admin-heading"><div><span class="eyebrow">SITE CONFIGURATION</span><h1>Website settings</h1></div></div><div class="admin-box"><p>Public contact details and footer copy are read from these settings. Keep mail credentials in environment configuration.</p><form method="post" enctype="multipart/form-data" action="{{ route('admin.settings.update') }}" class="admin-form">@csrf @method('PUT')<label>Company logo<input type="file" name="logo_upload" accept="image/*">@if($settings->get('logo'))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($settings->get('logo')) }}" alt="Current company logo" style="display:block;max-width:180px;max-height:60px;margin-top:8px"><span><input type="checkbox" name="remove_logo" value="1"> Remove current logo</span>@endif</label><label>Favicon image<input type="file" name="favicon_upload" accept="image/png,image/jpeg,image/webp">@if($settings->get('favicon'))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($settings->get('favicon')) }}" alt="Current favicon" style="display:block;width:36px;height:36px;margin-top:8px"><span><input type="checkbox" name="remove_favicon" value="1"> Remove current favicon</span>@endif</label>@foreach(['company_name'=>'Company name','tagline'=>'Tagline','email'=>'Public email','phone'=>'Phone','whatsapp'=>'WhatsApp number','address'=>'Address','inquiry_notification_email'=>'Inquiry notification email','footer_description'=>'Footer description','copyright_text'=>'Copyright text (tokens: {year}, {company})','linkedin_url'=>'LinkedIn URL','facebook_url'=>'Facebook URL','instagram_url'=>'Instagram URL'] as $key=>$label)<label class="{{ in_array($key,['footer_description','address'])?'full':'' }}">{{ $label }}@if($key==='footer_description')<textarea name="{{ $key }}">{{ old($key,$settings[$key] ?? '') }}</textarea>@else<input name="{{ $key }}" value="{{ old($key,$settings[$key] ?? ($key==='company_name'?'MatechGrid Softwares':($key==='tagline'?'Building Technology. Powering Businesses.':''))) }}" type="{{ str_ends_with($key,'_url')?'url':(str_contains($key,'email')?'email':'text') }}">@endif</label>@endforeach<button class="button full">Save settings <span>↗</span></button></form></div>@endsection
+
+@section('title', 'Website settings')
+@section('content')
+    <div class="admin-heading">
+        <div>
+            <span class="eyebrow">SITE CONFIGURATION</span>
+            <h1>Website settings</h1>
+        </div>
+        <span class="admin-status-pill is-live"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Configuration</span>
+    </div>
+
+    <section class="admin-settings-overview" aria-label="Current website configuration">
+        <article><span>Company</span><strong>{{ $settings->get('company_name') ?: 'MatechGrid Softwares' }}</strong></article>
+        <article><span>Public email</span><strong>{{ $settings->get('email') ?: 'Not set' }}</strong></article>
+        <article><span>Phone</span><strong>{{ $settings->get('phone') ?: 'Not set' }}</strong></article>
+        <article><span>Brand assets</span><strong>{{ ($settings->get('logo') ? 1 : 0) + ($settings->get('favicon') ? 1 : 0) }} of 2 uploaded</strong></article>
+    </section>
+
+    <form method="post" enctype="multipart/form-data" action="{{ route('admin.settings.update') }}" class="admin-settings-form">
+        @csrf
+        @method('PUT')
+        <section class="admin-box">
+            <div class="admin-settings-section-heading"><span class="admin-settings-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></span><div><h2>Brand assets</h2><p>Set the corporate logo, favicon, and hero images used on the public website.</p></div></div>
+            <div class="admin-form">
+                <label>Company logo<input type="file" name="logo_upload" accept="image/*">@if($settings->get('logo'))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($settings->get('logo')) }}" alt="Current company logo" class="admin-settings-logo"><span class="admin-settings-remove"><input type="checkbox" name="remove_logo" value="1"> Remove current logo</span>@endif</label>
+                <label>Favicon image<input type="file" name="favicon_upload" accept="image/png,image/jpeg,image/webp">@if($settings->get('favicon'))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($settings->get('favicon')) }}" alt="Current favicon" class="admin-settings-favicon"><span class="admin-settings-remove"><input type="checkbox" name="remove_favicon" value="1"> Remove current favicon</span>@endif</label>
+                <label class="full">About page hero image<input type="file" name="about_hero_image_upload" accept="image/*"><small>Upload an image to use on the About page.</small>@if($settings->get('about_hero_image'))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($settings->get('about_hero_image')) }}" alt="Current About hero image" class="admin-settings-hero-preview"><span class="admin-settings-remove"><input type="checkbox" name="remove_about_hero_image" value="1"> Remove About hero image</span>@endif</label>
+                <label class="full">Services page hero image<input type="file" name="services_hero_image_upload" accept="image/*"><small>Upload an image to use on the Services page.</small>@if($settings->get('services_hero_image'))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($settings->get('services_hero_image')) }}" alt="Current Services hero image" class="admin-settings-hero-preview"><span class="admin-settings-remove"><input type="checkbox" name="remove_services_hero_image" value="1"> Remove Services hero image</span>@endif</label>
+            </div>
+        </section>
+
+        <section class="admin-box">
+            <div class="admin-settings-section-heading"><span class="admin-settings-icon"><i class="fa-solid fa-building" aria-hidden="true"></i></span><div><h2>Company profile</h2><p>These details identify the company across the website.</p></div></div>
+            <div class="admin-form">
+                <label>Company name<input name="company_name" value="{{ old('company_name', $settings->get('company_name', 'MatechGrid Softwares')) }}" required></label>
+                <label>Tagline<input name="tagline" value="{{ old('tagline', $settings->get('tagline', 'Building Technology. Powering Businesses.')) }}"></label>
+                <label class="full">Address<textarea name="address">{{ old('address', $settings->get('address')) }}</textarea></label>
+            </div>
+        </section>
+
+        <section class="admin-box">
+            <div class="admin-settings-section-heading"><span class="admin-settings-icon"><i class="fa-solid fa-address-card" aria-hidden="true"></i></span><div><h2>Contact details</h2><p>Public contact methods and the address used for new inquiry notifications.</p></div></div>
+            <div class="admin-form">
+                <label>Public email<input type="email" name="email" value="{{ old('email', $settings->get('email')) }}"></label>
+                <label>Phone<input name="phone" value="{{ old('phone', $settings->get('phone')) }}"></label>
+                <label>WhatsApp number<input name="whatsapp" value="{{ old('whatsapp', $settings->get('whatsapp')) }}"></label>
+                <label>Inquiry notification email<input type="email" name="inquiry_notification_email" value="{{ old('inquiry_notification_email', $settings->get('inquiry_notification_email')) }}"></label>
+            </div>
+        </section>
+
+        <section class="admin-box">
+            <div class="admin-settings-section-heading"><span class="admin-settings-icon"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></span><div><h2>Footer and social links</h2><p>Manage the public footer description, copyright line, and social profiles.</p></div></div>
+            <div class="admin-form">
+                <label class="full">Footer description<textarea name="footer_description">{{ old('footer_description', $settings->get('footer_description')) }}</textarea></label>
+                <label class="full">Copyright text <small>Available tokens: {year}, {company}</small><input name="copyright_text" value="{{ old('copyright_text', $settings->get('copyright_text')) }}"></label>
+                <label>LinkedIn URL<input type="url" name="linkedin_url" value="{{ old('linkedin_url', $settings->get('linkedin_url')) }}"></label>
+                <label>Facebook URL<input type="url" name="facebook_url" value="{{ old('facebook_url', $settings->get('facebook_url')) }}"></label>
+                <label>Instagram URL<input type="url" name="instagram_url" value="{{ old('instagram_url', $settings->get('instagram_url')) }}"></label>
+            </div>
+        </section>
+
+        <div class="admin-settings-save"><p>Mail server credentials remain in the app environment configuration.</p><button class="button"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save website settings</button></div>
+    </form>
+@endsection

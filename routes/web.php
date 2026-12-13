@@ -28,8 +28,17 @@ Route::post('/inquiries', [InquiryController::class, 'store'])->middleware('thro
 Route::get('/sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('sitemap');
 Route::get('/admin/login', [AdminController::class, 'login'])->name('admin.login');
 Route::post('/admin/login', [AdminController::class, 'authenticate'])->middleware('throttle:5,1')->name('admin.authenticate');
+Route::middleware('guest')->prefix('admin')->group(function () {
+    Route::get('/forgot-password', [AdminController::class, 'forgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AdminController::class, 'sendPasswordResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AdminController::class, 'resetPasswordForm'])->name('password.reset');
+    Route::post('/reset-password', [AdminController::class, 'resetPassword'])->middleware('throttle:5,1')->name('password.update');
+});
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::post('/logout', [AdminController::class, 'logout'])->name('logout');
+    Route::get('/profile', [AdminController::class, 'profile'])->name('profile');
+    Route::put('/profile', [AdminController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profile/password', [AdminController::class, 'updateProfilePassword'])->name('profile.password');
     Route::get('/', [AdminController::class, 'dashboard'])->middleware('admin.role:super_admin,content_manager,sales_manager')->name('dashboard');
     Route::get('/search', [AdminController::class, 'search'])->middleware('admin.role:super_admin,content_manager,sales_manager')->name('search');
     Route::middleware('admin.role:super_admin')->group(function () {
@@ -39,6 +48,10 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::post('/users', [AdminController::class, 'createUser'])->name('users.create');
         Route::get('/users/{user}', [AdminController::class, 'showUser'])->name('users.show');
         Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+        Route::get('/roles', [AdminController::class, 'roles'])->name('roles');
+        Route::post('/roles', [AdminController::class, 'createRole'])->name('roles.create');
+        Route::put('/roles/{role}', [AdminController::class, 'updateRole'])->name('roles.update');
+        Route::delete('/roles/{role}', [AdminController::class, 'deleteRole'])->name('roles.delete');
         Route::get('/activity', [AdminController::class, 'activity'])->name('activity');
         Route::get('/seo', [AdminController::class, 'seo'])->name('seo');
         Route::put('/seo/{pageKey}', [AdminController::class, 'updateSeo'])->name('seo.update');
@@ -84,6 +97,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/inquiries', [AdminController::class, 'inquiries'])->name('inquiries');
         Route::get('/inquiries/{inquiry}', [AdminController::class, 'showInquiry'])->name('inquiries.show');
         Route::patch('/inquiries/{inquiry}', [AdminController::class, 'updateInquiry'])->name('inquiries.update');
+        Route::post('/inquiries/{inquiry}/replies', [AdminController::class, 'replyInquiry'])->name('inquiries.reply');
         Route::patch('/demos/{inquiry}', [AdminController::class, 'updateDemo'])->name('demos.update');
     });
 });
