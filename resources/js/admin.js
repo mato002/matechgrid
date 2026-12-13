@@ -22,7 +22,8 @@ const initializeAdminPage = () => {
         viewLink.textContent = 'View';
         actionCell.prepend(viewLink, document.createTextNode(' '));
 
-        if (resourceMatch[1] === 'product-categories' || resourceMatch[1] === 'blog-categories') {
+        if ((resourceMatch[1] === 'product-categories' || resourceMatch[1] === 'blog-categories')
+            && !actionCell.querySelector('[data-admin-modal]')) {
             const editLink = document.createElement('a');
             editLink.href = `${path}/edit`;
             editLink.className = 'admin-row-edit';

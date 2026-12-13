@@ -18,8 +18,8 @@
                 <form class="admin-form" method="post" enctype="multipart/form-data" action="{{ route('admin.seo.update', $key) }}">
                     @csrf
                     @method('PUT')
-                    <label>Page title<input name="title" value="{{ $item?->title }}"></label>
-                    <label>Meta description<textarea name="description">{{ $item?->description }}</textarea></label>
+                    <label>Page title<input name="title" value="{{ $item?->title ?: (config('seo.pages')[$key]['title'] ?? '') }}"></label>
+                    <label>Meta description<textarea name="description">{{ $item?->description ?: (config('seo.pages')[$key]['description'] ?? '') }}</textarea></label>
                     <label>Canonical URL<input type="url" name="canonical_url" value="{{ $item?->canonical_url }}"></label>
                     <label>Robots directive
                         <select name="robots">
