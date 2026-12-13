@@ -29,6 +29,8 @@ Route::get('/sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('site
 Route::get('/admin/login', [AdminController::class, 'login'])->name('admin.login');
 Route::post('/admin/login', [AdminController::class, 'authenticate'])->middleware('throttle:5,1')->name('admin.authenticate');
 Route::middleware('guest')->prefix('admin')->group(function () {
+    Route::get('/two-factor-challenge', [AdminController::class, 'twoFactorChallenge'])->name('admin.two-factor.challenge');
+    Route::post('/two-factor-challenge', [AdminController::class, 'verifyTwoFactorChallenge'])->middleware('throttle:5,1')->name('admin.two-factor.verify');
     Route::get('/forgot-password', [AdminController::class, 'forgotPassword'])->name('password.request');
     Route::post('/forgot-password', [AdminController::class, 'sendPasswordResetLink'])->middleware('throttle:5,1')->name('password.email');
     Route::get('/reset-password/{token}', [AdminController::class, 'resetPasswordForm'])->name('password.reset');
@@ -39,6 +41,13 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/profile', [AdminController::class, 'profile'])->name('profile');
     Route::put('/profile', [AdminController::class, 'updateProfile'])->name('profile.update');
     Route::put('/profile/password', [AdminController::class, 'updateProfilePassword'])->name('profile.password');
+    Route::post('/profile/two-factor/setup', [AdminController::class, 'beginTwoFactorSetup'])->name('profile.two-factor.setup');
+    Route::get('/profile/two-factor/qr', [AdminController::class, 'twoFactorQr'])->name('profile.two-factor.qr');
+    Route::post('/profile/two-factor/confirm', [AdminController::class, 'confirmTwoFactorSetup'])->middleware('throttle:5,1')->name('profile.two-factor.confirm');
+    Route::delete('/profile/two-factor', [AdminController::class, 'disableTwoFactor'])->name('profile.two-factor.disable');
+    Route::post('/profile/two-factor/recovery-codes', [AdminController::class, 'regenerateRecoveryCodes'])->name('profile.two-factor.recovery');
+    Route::delete('/profile/devices/{sessionId}', [AdminController::class, 'revokeDevice'])->name('profile.devices.revoke');
+    Route::delete('/profile/devices', [AdminController::class, 'revokeOtherDevices'])->name('profile.devices.revoke-others');
     Route::get('/', [AdminController::class, 'dashboard'])->middleware('admin.role:super_admin,content_manager,sales_manager')->name('dashboard');
     Route::get('/search', [AdminController::class, 'search'])->middleware('admin.role:super_admin,content_manager,sales_manager')->name('search');
     Route::middleware('admin.role:super_admin')->group(function () {

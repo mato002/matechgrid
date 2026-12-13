@@ -4,7 +4,8 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>@yield('title','Admin') | MatechGrid</title>
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/site.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/admin-security.css') }}?v={{ filemtime(public_path('css/admin-security.css')) }}">
     @if(request()->routeIs('admin.inquiries.show', 'admin.demos.show'))<link rel="stylesheet" href="{{ asset('css/admin-replies.css') }}">@endif
     <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.23/dist/turbo.es2017-esm.min.js"></script>
     @if(file_exists(public_path('build/manifest.json'))) @vite('resources/js/admin.js') @endif

@@ -17,6 +17,11 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Support\Totp;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +29,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -87,20 +95,83 @@ class AdminController extends Controller
     public function authenticate(Request $request)
     {
         $credentials = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::validate($credentials)) {
             return back()->withErrors(['email' => 'These credentials do not match our records.'])->onlyInput('email');
         }
-        if (! $request->user()->adminRole()->exists()) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
+        $user = User::where('email', $credentials['email'])->first();
+        if (! $user?->adminRole()->exists()) {
             return back()->withErrors(['email' => 'This account does not have administrator access.'])->onlyInput('email');
         }
+        if ($user->hasTwoFactorEnabled()) {
+            $request->session()->regenerate();
+            $request->session()->put([
+                'admin_two_factor_user_id' => $user->id,
+                'admin_two_factor_remember' => $request->boolean('remember'),
+                'admin_two_factor_started_at' => now()->timestamp,
+            ]);
+
+            return redirect()->route('admin.two-factor.challenge');
+        }
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
         ActivityLog::record('auth.login');
 
         return redirect()->intended(route('admin.dashboard'));
+    }
+
+    public function twoFactorChallenge(Request $request): View|RedirectResponse
+    {
+        if (! $this->pendingTwoFactorUser($request)) {
+            return redirect()->route('admin.login');
+        }
+
+        return view('admin.two-factor-challenge');
+    }
+
+    public function verifyTwoFactorChallenge(Request $request): RedirectResponse
+    {
+        $user = $this->pendingTwoFactorUser($request);
+        abort_unless($user, 403);
+        $data = $request->validate(['code' => ['required', 'string', 'max:32']]);
+        $code = preg_replace('/\s+/', '', $data['code']);
+        $valid = Totp::verify($user->two_factor_secret, $code);
+        $recoveryCodes = $user->two_factor_recovery_codes ?? [];
+        if (! $valid) {
+            foreach ($recoveryCodes as $index => $hash) {
+                if (Hash::check(strtoupper($code), $hash)) {
+                    unset($recoveryCodes[$index]);
+                    $user->forceFill(['two_factor_recovery_codes' => array_values($recoveryCodes)])->save();
+                    $valid = true;
+                    break;
+                }
+            }
+        }
+        if (! $valid) {
+            return back()->withErrors(['code' => 'That code is invalid or has already been used.']);
+        }
+
+        $remember = (bool) $request->session()->pull('admin_two_factor_remember', false);
+        $request->session()->forget(['admin_two_factor_user_id', 'admin_two_factor_started_at']);
+        Auth::login($user, $remember);
+        $request->session()->regenerate();
+        ActivityLog::record('auth.login_two_factor');
+
+        return redirect()->intended(route('admin.dashboard'));
+    }
+
+    private function pendingTwoFactorUser(Request $request): ?User
+    {
+        $id = $request->session()->get('admin_two_factor_user_id');
+        $started = (int) $request->session()->get('admin_two_factor_started_at', 0);
+        if (! $id || $started < now()->subMinutes(10)->timestamp) {
+            $request->session()->forget(['admin_two_factor_user_id', 'admin_two_factor_remember', 'admin_two_factor_started_at']);
+
+            return null;
+        }
+
+        $user = User::whereKey($id)->whereIn('role', AdminRole::query()->select('key'))->first();
+
+        return $user?->hasTwoFactorEnabled() ? $user : null;
     }
 
     public function logout(Request $request)
@@ -460,8 +531,128 @@ class AdminController extends Controller
             ->filter(fn ($label, $key) => $user->hasAdminPermission($key))
             ->values();
         $recentActivity = ActivityLog::where('user_id', $user->id)->latest()->take(8)->get();
+        $currentSessionId = request()->session()->getId();
+        $devices = DB::table(config('session.table'))
+            ->where('user_id', $user->id)
+            ->orderByDesc('last_activity')
+            ->get(['id', 'ip_address', 'user_agent', 'last_activity'])
+            ->map(function ($session) use ($currentSessionId) {
+                $ua = (string) $session->user_agent;
+                $browser = str_contains($ua, 'Edg/') ? 'Microsoft Edge' : (str_contains($ua, 'Firefox/') ? 'Mozilla Firefox' : (str_contains($ua, 'Chrome/') ? 'Google Chrome' : (str_contains($ua, 'Safari/') ? 'Safari' : 'Unknown browser')));
+                $platform = str_contains($ua, 'Windows') ? 'Windows' : (str_contains($ua, 'Android') ? 'Android' : (str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') ? 'iOS' : (str_contains($ua, 'Mac OS') ? 'macOS' : (str_contains($ua, 'Linux') ? 'Linux' : 'Unknown device'))));
+                $session->device_name = $browser.' on '.$platform;
+                $session->is_current = hash_equals($currentSessionId, $session->id);
 
-        return view('admin.profile', compact('user', 'permissions', 'recentActivity'));
+                return $session;
+            });
+        $setupStartedAt = (int) request()->session()->get('totp_setup_started_at', 0);
+        if ($setupStartedAt < now()->subMinutes(10)->timestamp) {
+            request()->session()->forget(['totp_setup_secret', 'totp_setup_started_at']);
+        }
+        $setupSecret = request()->session()->get('totp_setup_secret') ? Crypt::decryptString(request()->session()->get('totp_setup_secret')) : null;
+        $setupUri = $setupSecret ? 'otpauth://totp/'.rawurlencode('MatechGrid:'.$user->email).'?secret='.$setupSecret.'&issuer='.rawurlencode('MatechGrid').'&algorithm=SHA1&digits=6&period=30' : null;
+        $recoveryCodesOnce = request()->session()->pull('recovery_codes_once');
+        $recoveryCodesOnce = $recoveryCodesOnce ? json_decode(Crypt::decryptString($recoveryCodesOnce), true) : null;
+
+        return view('admin.profile', compact('user', 'permissions', 'recentActivity', 'devices', 'setupSecret', 'setupUri', 'currentSessionId', 'recoveryCodesOnce'));
+    }
+
+    public function beginTwoFactorSetup(Request $request): RedirectResponse
+    {
+        $request->validate(['current_password' => ['required', 'current_password']]);
+        if ($request->user()->hasTwoFactorEnabled()) {
+            return back()->with('error', 'Authenticator sign-in is already enabled.');
+        }
+        $request->session()->put(['totp_setup_secret' => Crypt::encryptString(Totp::secret()), 'totp_setup_started_at' => now()->timestamp]);
+
+        return back()->with('success', 'Scan the setup key in your authenticator app, then verify a current code to finish.');
+    }
+
+    public function twoFactorQr(Request $request): \Illuminate\Http\Response
+    {
+        $setupStartedAt = (int) $request->session()->get('totp_setup_started_at', 0);
+        $encryptedSecret = $setupStartedAt >= now()->subMinutes(10)->timestamp ? $request->session()->get('totp_setup_secret') : null;
+        abort_unless($encryptedSecret, 404);
+
+        $secret = Crypt::decryptString($encryptedSecret);
+        $user = $request->user();
+        $uri = 'otpauth://totp/'.rawurlencode('MatechGrid:'.$user->email).'?secret='.$secret.'&issuer='.rawurlencode('MatechGrid').'&algorithm=SHA1&digits=6&period=30';
+        $writer = new Writer(new ImageRenderer(new RendererStyle(280, 4), new SvgImageBackEnd));
+
+        return response($writer->writeString($uri), 200, [
+            'Content-Type' => 'image/svg+xml; charset=UTF-8',
+            'Cache-Control' => 'private, no-store, no-cache, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function confirmTwoFactorSetup(Request $request): RedirectResponse
+    {
+        $request->validate(['code' => ['required', 'digits:6'], 'current_password' => ['required', 'current_password']]);
+        $encryptedSecret = (int) $request->session()->get('totp_setup_started_at', 0) >= now()->subMinutes(10)->timestamp ? $request->session()->get('totp_setup_secret') : null;
+        $secret = $encryptedSecret ? Crypt::decryptString($encryptedSecret) : null;
+        if (! $secret || ! Totp::verify($secret, $request->string('code')->toString())) {
+            return back()->withErrors(['code' => 'The code did not match. Check your authenticator and try again.']);
+        }
+        $codes = $this->newRecoveryCodes();
+        $hashes = array_map(fn ($code) => Hash::make($code), $codes);
+        $request->user()->forceFill(['two_factor_secret' => $secret, 'two_factor_recovery_codes' => $hashes, 'two_factor_confirmed_at' => now()])->save();
+        $request->session()->forget(['totp_setup_secret', 'totp_setup_started_at']);
+        ActivityLog::record('security.two_factor_enabled');
+
+        return back()->with('recovery_codes_once', Crypt::encryptString(json_encode($codes)))->with('success', 'Authenticator sign-in is enabled. Save these recovery codes now.');
+    }
+
+    public function disableTwoFactor(Request $request): RedirectResponse
+    {
+        $request->validate(['current_password' => ['required', 'current_password'], 'code' => ['required', 'string', 'max:32']]);
+        $user = $request->user();
+        $code = strtoupper(preg_replace('/\s+/', '', $request->string('code')->toString()));
+        if (! $user->hasTwoFactorEnabled() || ! Totp::verify($user->two_factor_secret, $code)) {
+            return back()->withErrors(['code' => 'Enter a valid authenticator code to disable this protection.']);
+        }
+        $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
+        ActivityLog::record('security.two_factor_disabled');
+
+        return back()->with('success', 'Authenticator sign-in has been disabled.');
+    }
+
+    public function regenerateRecoveryCodes(Request $request): RedirectResponse
+    {
+        $request->validate(['current_password' => ['required', 'current_password'], 'code' => ['required', 'digits:6']]);
+        $user = $request->user();
+        if (! $user->hasTwoFactorEnabled() || ! Totp::verify($user->two_factor_secret, $request->string('code')->toString())) {
+            return back()->withErrors(['code' => 'Enter a valid authenticator code to replace recovery codes.']);
+        }
+        $codes = $this->newRecoveryCodes();
+        $user->forceFill(['two_factor_recovery_codes' => array_map(fn ($code) => Hash::make($code), $codes)])->save();
+        ActivityLog::record('security.recovery_codes_regenerated');
+
+        return back()->with('recovery_codes_once', Crypt::encryptString(json_encode($codes)))->with('success', 'New recovery codes created. Previous codes are no longer valid.');
+    }
+
+    private function newRecoveryCodes(): array
+    {
+        return collect(range(1, 8))->map(fn () => strtoupper(Str::random(4).'-'.Str::random(4)))->all();
+    }
+
+    public function revokeDevice(Request $request, string $sessionId): RedirectResponse
+    {
+        abort_if(hash_equals($request->session()->getId(), $sessionId), 422, 'Use the sign out button to end this session.');
+        DB::table(config('session.table'))->where('user_id', $request->user()->id)->where('id', $sessionId)->delete();
+        ActivityLog::record('security.device_revoked', null, ['session' => substr(hash('sha256', $sessionId), 0, 12)]);
+
+        return back()->with('success', 'That device has been signed out.');
+    }
+
+    public function revokeOtherDevices(Request $request): RedirectResponse
+    {
+        $request->validate(['current_password' => ['required', 'current_password']]);
+        DB::table(config('session.table'))->where('user_id', $request->user()->id)->where('id', '!=', $request->session()->getId())->delete();
+        ActivityLog::record('security.other_devices_revoked');
+
+        return back()->with('success', 'All other signed-in devices have been signed out.');
     }
 
     public function updateProfile(Request $request): RedirectResponse
