@@ -1,0 +1,112 @@
+name: Deploy MatechGrid to Namecheap
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      full_upload:
+        description: Upload the complete application for the first deployment
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: matechgrid-namecheap-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare SQLite database for Laravel boot
+        run: |
+          mkdir -p database
+          touch database/database.sqlite
+
+      - name: Install production PHP dependencies
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/database.sqlite
+
+      - name: Verify production PHP platform requirements
+        run: composer check-platform-reqs --no-dev
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build frontend assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Restore last successful deployment commit
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.full_upload }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .last-successful-deploy-sha
+          key: matechgrid-namecheap-deploy-commit-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            matechgrid-namecheap-deploy-commit-${{ github.ref_name }}-
+
+      - name: Find deployment baseline
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.full_upload }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          set -eu
+          if [ -s .last-successful-deploy-sha ]; then
+            BASE_SHA=$(cat .last-successful-deploy-sha)
+          else
+            API_URL="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=20"
+            BASE_SHA=$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$API_URL" \
+              | jq -r --arg run "$GITHUB_RUN_ID" '[.workflow_runs[] | select((.id | tostring) != $run) | .head_sha][0] // empty')
+            if [ -z "$BASE_SHA" ]; then BASE_SHA="$EVENT_BEFORE"; fi
+            if [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then BASE_SHA=$(git rev-parse HEAD^); fi
+          fi
+          git cat-file -e "$BASE_SHA^{commit}"
+          echo "Deploying changes since $BASE_SHA"
+          echo "DEPLOY_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
+
+      - name: Upload changed files over explicit FTPS
+        run: node scripts/deploy-changed-files.mjs
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DEPLOY_FULL_UPLOAD: ${{ github.event_name == 'workflow_dispatch' && inputs.full_upload || false }}
+
+      - name: Save successful deployment commit
+        if: success()
+        run: echo "$GITHUB_SHA" > .last-successful-deploy-sha
+
+      - name: Cache successful deployment commit
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: .last-successful-deploy-sha
+          key: matechgrid-namecheap-deploy-commit-${{ github.ref_name }}-${{ github.run_id }}

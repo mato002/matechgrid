@@ -1,0 +1,93 @@
+name: Run MatechGrid production migrations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: matechgrid-namecheap-migrations-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check required secrets
+        env:
+          DEPLOY_MIGRATION_TOKEN: ${{ secrets.DEPLOY_MIGRATION_TOKEN }}
+          DEPLOY_SITE_URL: ${{ secrets.DEPLOY_SITE_URL }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -eu
+          test -n "$DEPLOY_MIGRATION_TOKEN" || { echo "::error::Add DEPLOY_MIGRATION_TOKEN to repository Actions secrets."; exit 1; }
+          test -n "$DEPLOY_SITE_URL" || { echo "::error::Add DEPLOY_SITE_URL to repository Actions secrets (https://matechgrid.co.ke)."; exit 1; }
+          test -n "$FTP_SERVER" || { echo "::error::Add FTP_SERVER to repository Actions secrets."; exit 1; }
+          test -n "$FTP_USERNAME" || { echo "::error::Add FTP_USERNAME to repository Actions secrets."; exit 1; }
+          test -n "$FTP_PASSWORD" || { echo "::error::Add FTP_PASSWORD to repository Actions secrets."; exit 1; }
+
+      - name: Require successful app deployment for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          API_URL="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=30"
+          if ! curl --fail --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$API_URL" \
+            | jq -e --arg sha "$GITHUB_SHA" 'any(.workflow_runs[]; .head_sha == $sha)' >/dev/null; then
+            echo "::error::The app deployment for $GITHUB_SHA has not succeeded. Deploy this commit first; no migration request was sent."
+            exit 1
+          fi
+
+      - name: Upload authenticated migration runner over FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./public/migration-runner/
+          server-dir: ./public/migration-runner/
+          state-name: .ftp-matechgrid-migration-runner-state.json
+          dangerous-clean-slate: false
+
+      - name: Probe migration runner without starting a migration
+        env:
+          DEPLOY_SITE_URL: ${{ secrets.DEPLOY_SITE_URL }}
+        run: |
+          set -eu
+          URL="${DEPLOY_SITE_URL%/}/migration-runner/deploy.php"
+          HTTP=$(curl --silent --show-error --connect-timeout 20 --max-time 30 -o "$RUNNER_TEMP/probe.out" -w "%{http_code}" "$URL" || true)
+          if [ "$HTTP" != "405" ]; then
+            echo "::error::Migration runner preflight returned HTTP ${HTTP:-000}; expected 405 for GET. No migration was started."
+            cat "$RUNNER_TEMP/probe.out" || true
+            exit 1
+          fi
+
+      - name: Trigger one authenticated migration run
+        env:
+          DEPLOY_MIGRATION_TOKEN: ${{ secrets.DEPLOY_MIGRATION_TOKEN }}
+          DEPLOY_SITE_URL: ${{ secrets.DEPLOY_SITE_URL }}
+        run: |
+          set -eu
+          URL="${DEPLOY_SITE_URL%/}/migration-runner/deploy.php"
+          echo "Sending one authenticated migration request; it will not be retried automatically."
+          HTTP=$(curl --silent --show-error --connect-timeout 30 --max-time 300 -X POST \
+            -H "Authorization: Bearer $DEPLOY_MIGRATION_TOKEN" \
+            -o "$RUNNER_TEMP/migration-response.out" -w "%{http_code}" "$URL" || true)
+          cat "$RUNNER_TEMP/migration-response.out"
+          if [ "$HTTP" != "200" ]; then
+            echo "::error::Migration request failed with HTTP ${HTTP:-000}. Review the response above."
+            exit 1
+          fi
