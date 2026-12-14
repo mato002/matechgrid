@@ -1,0 +1,20 @@
+@extends('admin.layout')
+@section('content')
+<div class="admin-heading"><div><span class="eyebrow">CLIENT RECORD</span><h1>{{ $client->company ?: $client->name }}</h1><p>{{ $client->system_name }} · {{ ucfirst($client->status) }}</p></div><a class="button button-small" href="{{ route('admin.clients') }}">All clients</a></div>
+<div class="admin-box" style="margin-bottom:18px"><h2>Client and delivery details</h2><form class="admin-form" method="post" action="{{ route('admin.clients.update',$client) }}">@csrf @method('PUT')
+    <label>Client name<input name="name" required maxlength="190" value="{{ old('name',$client->name) }}"></label><label>Organization<input name="company" maxlength="190" value="{{ old('company',$client->company) }}"></label>
+    <label>Contact person<input name="contact_name" maxlength="190" value="{{ old('contact_name',$client->contact_name) }}"></label><label>Email<input type="email" name="email" maxlength="190" value="{{ old('email',$client->email) }}"></label>
+    <label>Phone<input name="phone" maxlength="60" value="{{ old('phone',$client->phone) }}"></label><label>System delivered<input name="system_name" required maxlength="190" value="{{ old('system_name',$client->system_name) }}"></label>
+    <label>Delivery date<input type="date" name="delivery_date" value="{{ old('delivery_date',$client->delivery_date?->format('Y-m-d')) }}"></label><label>Status<select name="status">@foreach(['active'=>'Active','completed'=>'Completed','paused'=>'Paused'] as $value=>$label)<option value="{{ $value }}" @selected(old('status',$client->status)===$value)>{{ $label }}</option>@endforeach</select></label>
+    <label class="full">Internal notes<textarea name="notes" maxlength="10000">{{ old('notes',$client->notes) }}</textarea></label><button class="button" type="submit">Save client</button>
+</form></div>
+<div class="admin-box" style="margin-bottom:18px"><h2>Record client feedback</h2><form class="admin-form" method="post" action="{{ route('admin.clients.feedback.store',$client) }}">@csrf
+    <label>Rating<select name="rating" required>@foreach(range(5,1) as $rating)<option value="{{ $rating }}">{{ $rating }} / 5</option>@endforeach</select></label><label>Date received<input type="date" name="received_at" value="{{ today()->format('Y-m-d') }}"></label>
+    <label class="full">Feedback<textarea name="feedback" required maxlength="10000"></textarea></label><button class="button" type="submit">Save feedback for review</button>
+</form></div>
+<div class="admin-box"><h2>Feedback history</h2>@forelse($client->feedbackEntries as $entry)<form class="admin-form" method="post" action="{{ route('admin.clients.feedback.update',$entry) }}" style="padding:16px 0;border-top:1px solid #e9edf3">@csrf @method('PUT')
+    <label>Rating<select name="rating">@foreach(range(5,1) as $rating)<option value="{{ $rating }}" @selected($entry->rating===$rating)>{{ $rating }} / 5</option>@endforeach</select></label><label>Date received<input type="date" name="received_at" value="{{ $entry->received_at?->format('Y-m-d') }}"></label><label class="full">Feedback<textarea name="feedback" required maxlength="10000">{{ $entry->feedback }}</textarea></label>
+    <label class="full"><input type="hidden" name="approved" value="0"><input type="checkbox" name="approved" value="1" @checked($entry->approved)> Approved for use as a testimonial</label><div class="full"><button class="button button-small" type="submit">Save feedback</button></div>
+</form><form method="post" action="{{ route('admin.clients.feedback.destroy',$entry) }}" onsubmit="return confirm('Delete this feedback?')">@csrf @method('DELETE')<button class="button button-small button-danger" type="submit">Delete feedback</button></form>@empty<p>No feedback recorded yet.</p>@endforelse</div>
+<form method="post" action="{{ route('admin.clients.destroy',$client) }}" onsubmit="return confirm('Delete this client and all their feedback?')" style="margin-top:18px">@csrf @method('DELETE')<button class="button button-small button-danger" type="submit">Delete client</button></form>
+@endsection

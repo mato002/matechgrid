@@ -14,6 +14,7 @@ const initializeAdminPage = () => {
         const path = actionUrl.pathname.replace(/\/$/, '');
         const resourceMatch = path.match(/^\/admin\/(products|services|content\/(?:projects|posts|faqs|testimonials|industries)|inquiries|demos|users|product-categories|blog-categories)\/(\d+)$/);
         if (!resourceMatch) return;
+        if (actionCell.querySelector('.admin-row-view')) return;
 
         row.dataset.adminActionsReady = 'true';
         const viewLink = document.createElement('a');
@@ -260,7 +261,7 @@ const initializeAdminPage = () => {
         } catch (error) {
             content.textContent = 'Could not load this form. Close this dialog and try again.';
         }
-    });
+    }, true);
 
     document.addEventListener('submit', async (event) => {
         const form = event.target;

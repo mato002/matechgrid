@@ -1,0 +1,15 @@
+@extends('admin.layout')
+@section('content')
+<div class="admin-heading"><div><span class="eyebrow">CUSTOMER SUCCESS</span><h1>Clients</h1><p>Track the organizations using systems MatechGrid has delivered.</p></div></div>
+<div class="admin-box" style="margin-bottom:18px"><h2>Add a client</h2><form class="admin-form" method="post" action="{{ route('admin.clients.store') }}">@csrf
+    <label>Client name<input name="name" required maxlength="190" value="{{ old('name') }}"></label><label>Organization<input name="company" maxlength="190" value="{{ old('company') }}"></label>
+    <label>Contact person<input name="contact_name" maxlength="190" value="{{ old('contact_name') }}"></label><label>Email<input type="email" name="email" maxlength="190" value="{{ old('email') }}"></label>
+    <label>Phone<input name="phone" maxlength="60" value="{{ old('phone') }}"></label><label>System delivered<input name="system_name" required maxlength="190" value="{{ old('system_name') }}" placeholder="e.g. Inventory management system"></label>
+    <label>Delivery date<input type="date" name="delivery_date" value="{{ old('delivery_date') }}"></label><label>Status<select name="status"><option value="active">Active</option><option value="completed">Completed</option><option value="paused">Paused</option></select></label>
+    <label class="full">Internal notes<textarea name="notes" maxlength="10000">{{ old('notes') }}</textarea></label><button class="button" type="submit">Add client</button>
+</form></div>
+<div class="admin-box"><form class="admin-toolbar" method="get"><input type="search" name="q" value="{{ request('q') }}" placeholder="Search clients or systems"><select name="status"><option value="">All statuses</option>@foreach(['active'=>'Active','completed'=>'Completed','paused'=>'Paused'] as $value=>$label)<option value="{{ $value }}" @selected(request('status')===$value)>{{ $label }}</option>@endforeach</select><select name="feedback"><option value="">All feedback</option><option value="pending" @selected(request('feedback')==='pending')>Needs review</option></select><button class="button button-small">Filter</button></form>
+<table class="admin-table"><thead><tr><th>Client</th><th>System delivered</th><th>Status</th><th>Feedback</th><th>Delivery date</th><th>Actions</th></tr></thead><tbody>
+@forelse($clients as $client)<tr><td><strong>{{ $client->company ?: $client->name }}</strong><br><span>{{ $client->contact_name ?: $client->name }}</span>@if($client->email)<br><a href="mailto:{{ $client->email }}">{{ $client->email }}</a>@endif</td><td>{{ $client->system_name }}</td><td>{{ ucfirst($client->status) }}</td><td>{{ $client->feedback_entries_count }} recorded @if($client->pending_feedback_count)<br><strong>{{ $client->pending_feedback_count }} to review</strong>@endif</td><td>{{ $client->delivery_date?->format('d M Y') ?? '—' }}</td><td><a href="{{ route('admin.clients.show',$client) }}">Manage</a></td></tr>@empty<tr><td colspan="6">No clients yet. Add a client above to start their delivery history.</td></tr>@endforelse
+</tbody></table><div class="pagination">{{ $clients->links() }}</div></div>
+@endsection

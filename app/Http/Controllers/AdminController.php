@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\AdminRole;
 use App\Models\BlogCategory;
+use App\Models\Client;
+use App\Models\ClientFeedback;
 use App\Models\Faq;
 use App\Models\Industry;
 use App\Models\Inquiry;
@@ -193,7 +195,8 @@ class AdminController extends Controller
         $canServices = $user->hasAdminPermission('services.manage');
         $canPortfolio = $user->hasAdminPermission('portfolio.manage');
         $canBlog = $user->hasAdminPermission('blog.manage');
-        $canContent = $canProducts || $canServices || $canPortfolio || $canBlog;
+        $canClients = $user->hasAdminPermission('clients.manage');
+        $canContent = $canProducts || $canServices || $canPortfolio || $canBlog || $canClients;
         if ($canSales && ! $canContent) {
             return view('admin.dashboard-sales', ['newInquiries' => Inquiry::where('status', 'New')->count(), 'pendingDemos' => Inquiry::where('type', 'demo')->where(fn ($q) => $q->whereNull('demo_status')->orWhere('demo_status', 'pending'))->count(), 'recent' => Inquiry::latest()->paginate(8)]);
         }
@@ -227,10 +230,16 @@ class AdminController extends Controller
             $stats['Published blog posts'] = Post::where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())->count();
             $statLinks['Published blog posts'] = route('admin.content.index', 'posts');
         }
+        if ($canClients) {
+            $stats['Clients'] = Client::count();
+            $statLinks['Clients'] = route('admin.clients');
+            $stats['Client feedback to review'] = ClientFeedback::where('approved', false)->count();
+            $statLinks['Client feedback to review'] = route('admin.clients', ['feedback' => 'pending']);
+        }
         $now = now();
         $currentMonthInquiries = $canSales ? Inquiry::whereBetween('created_at', [$now->copy()->startOfMonth(), $now])->count() : 0;
         $previousMonthInquiries = $canSales ? Inquiry::whereBetween('created_at', [$now->copy()->subMonth()->startOfMonth(), $now->copy()->startOfMonth()])->count() : 0;
-        $contentTypes = [Product::class, Service::class, Project::class, Post::class, Faq::class, Testimonial::class, Industry::class, BlogCategory::class, ProductCategory::class];
+        $contentTypes = [Product::class, Service::class, Project::class, Post::class, Faq::class, Testimonial::class, Industry::class, BlogCategory::class, ProductCategory::class, Client::class, ClientFeedback::class];
         $activityQuery = ActivityLog::with('user')->latest();
         if ($user->hasAdminPermission('activity.view')) {
             // Activity access is explicit.
@@ -265,7 +274,7 @@ class AdminController extends Controller
             'statLinks' => $statLinks, 'overdueFollowUpCount' => $overdueFollowUpCount,
             'newInquiryCount' => $newInquiryCount, 'pendingDemoCount' => $pendingDemoCount,
             'canSales' => $canSales, 'canProducts' => $canProducts, 'canServices' => $canServices, 'canBlog' => $canBlog,
-            'canPortfolio' => $canPortfolio, 'canActivity' => $user->hasAdminPermission('activity.view'),
+            'canPortfolio' => $canPortfolio, 'canClients' => $canClients, 'canActivity' => $user->hasAdminPermission('activity.view'),
         ]);
     }
 
@@ -297,6 +306,9 @@ class AdminController extends Controller
             }
             if (auth()->user()->hasAdminPermission('sales.manage')) {
                 $add(Inquiry::where(fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%")->orWhere('company', 'like', "%{$term}%")->orWhere('subject', 'like', "%{$term}%")), fn ($i) => $i->name, fn ($i) => $i->subject ?: $i->email, fn ($i) => route('admin.inquiries', ['q' => $i->email]), 'Inquiry');
+            }
+            if (auth()->user()->hasAdminPermission('clients.manage')) {
+                $add(Client::where(fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('company', 'like', "%{$term}%")->orWhere('system_name', 'like', "%{$term}%")), fn ($i) => $i->company ?: $i->name, fn ($i) => $i->system_name, fn ($i) => route('admin.clients.show', $i), 'Client');
             }
         }
 

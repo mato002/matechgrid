@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminCatalogController;
+use App\Http\Controllers\AdminClientController;
 use App\Http\Controllers\AdminContentController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminProductBrandingController;
@@ -37,6 +38,16 @@ Route::middleware('guest')->prefix('admin')->group(function () {
     Route::post('/reset-password', [AdminController::class, 'resetPassword'])->middleware('throttle:5,1')->name('password.update');
 });
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('admin.role:super_admin')->group(function () {
+        Route::get('/clients', [AdminClientController::class, 'index'])->name('clients');
+        Route::post('/clients', [AdminClientController::class, 'store'])->name('clients.store');
+        Route::get('/clients/{client}', [AdminClientController::class, 'show'])->name('clients.show');
+        Route::put('/clients/{client}', [AdminClientController::class, 'update'])->name('clients.update');
+        Route::delete('/clients/{client}', [AdminClientController::class, 'destroy'])->name('clients.destroy');
+        Route::post('/clients/{client}/feedback', [AdminClientController::class, 'storeFeedback'])->name('clients.feedback.store');
+        Route::put('/client-feedback/{feedback}', [AdminClientController::class, 'updateFeedback'])->name('clients.feedback.update');
+        Route::delete('/client-feedback/{feedback}', [AdminClientController::class, 'destroyFeedback'])->name('clients.feedback.destroy');
+    });
     Route::post('/logout', [AdminController::class, 'logout'])->name('logout');
     Route::get('/profile', [AdminController::class, 'profile'])->name('profile');
     Route::put('/profile', [AdminController::class, 'updateProfile'])->name('profile.update');

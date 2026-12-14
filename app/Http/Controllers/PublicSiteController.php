@@ -12,6 +12,7 @@ use App\Models\Project;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Testimonial;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 
@@ -158,9 +159,13 @@ class PublicSiteController extends Controller
         return view('site.contact');
     }
 
-    public function policy()
+    public function policy(): View
     {
-        return view('site.page', ['title' => 'Privacy Policy', 'eyebrow' => 'Your information', 'intro' => 'We use information you submit to respond to your requests and provide the services you ask for.', 'sections' => [['title' => 'Information we collect', 'body' => 'Contact details and project information you choose to submit through our forms.'], ['title' => 'How we use information', 'body' => 'To respond to inquiries, arrange demonstrations, prepare proposals, and improve our services. We do not sell your personal information.'], ['title' => 'Contact', 'body' => 'For questions about this policy, contact us using the details shown on our contact page.']]]);
+        $companyName = Setting::get('company_name', 'MatechGrid Softwares');
+        $privacyEmail = Setting::get('privacy_email', Setting::get('email'));
+        $privacyPhone = Setting::get('phone');
+
+        return view('site.privacy-policy', compact('companyName', 'privacyEmail', 'privacyPhone'));
     }
 
     public function terms()

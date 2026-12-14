@@ -1,9 +1,11 @@
 <?php
+
 namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+
 class EnsureAdminRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
@@ -21,7 +23,7 @@ class EnsureAdminRole
 
         $routeName = (string) $request->route()?->getName();
         if ($routeName === 'admin.search') {
-            abort_unless($user->hasAdminPermission('dashboard.view') || $user->hasAdminPermission('products.manage') || $user->hasAdminPermission('services.manage') || $user->hasAdminPermission('blog.manage') || $user->hasAdminPermission('portfolio.manage') || $user->hasAdminPermission('sales.manage'), 403);
+            abort_unless($user->hasAdminPermission('dashboard.view') || $user->hasAdminPermission('products.manage') || $user->hasAdminPermission('services.manage') || $user->hasAdminPermission('blog.manage') || $user->hasAdminPermission('portfolio.manage') || $user->hasAdminPermission('sales.manage') || $user->hasAdminPermission('clients.manage'), 403);
 
             return $next($request);
         }
@@ -34,6 +36,7 @@ class EnsureAdminRole
                 'content.manage' => ['admin.catalog.index', 'products'],
                 'branding.manage' => ['admin.product-branding.index'],
                 'sales.manage' => ['admin.inquiries'],
+                'clients.manage' => ['admin.clients'],
                 'settings.manage' => ['admin.settings'],
                 'seo.manage' => ['admin.seo'],
                 'users.manage' => ['admin.users'],
@@ -51,6 +54,7 @@ class EnsureAdminRole
             str_starts_with($routeName, 'admin.activity') => 'activity.view',
             str_starts_with($routeName, 'admin.product-branding') => 'branding.manage',
             str_starts_with($routeName, 'admin.inquiries'), str_starts_with($routeName, 'admin.demos') => 'sales.manage',
+            str_starts_with($routeName, 'admin.clients') => 'clients.manage',
             str_starts_with($routeName, 'admin.catalog') && $request->route('kind') === 'products' => 'products.manage',
             str_starts_with($routeName, 'admin.catalog') && $request->route('kind') === 'services' => 'services.manage',
             str_starts_with($routeName, 'admin.product-categories'), str_starts_with($routeName, 'admin.product-images') => 'products.manage',
