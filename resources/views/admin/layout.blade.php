@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/admin-security.css') }}?v={{ filemtime(public_path('css/admin-security.css')) }}">
+    <link rel="icon" type="image/png" href="{{ $brandFaviconUrl }}">
     @if(request()->routeIs('admin.inquiries.show', 'admin.demos.show'))<link rel="stylesheet" href="{{ asset('css/admin-replies.css') }}">@endif
     <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.23/dist/turbo.es2017-esm.min.js"></script>
     @if(file_exists(public_path('build/manifest.json'))) @vite('resources/js/admin.js') @endif
@@ -23,6 +24,11 @@
         @media(max-width:700px){.admin-main{width:calc(100% - 28px);padding-left:0;padding-right:0}}
     </style>
     <style>
+        .admin-top-left{display:flex}.admin-menu-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;background:transparent;color:#fff;border:1px solid #ffffff50;border-radius:5px;cursor:pointer}
+        .admin-menu-toggle:hover{background:#ffffff15}.admin-menu-toggle:focus-visible{outline:2px solid #91c5ff;outline-offset:2px}
+        .admin-layout.admin-sidebar-collapsed{grid-template-columns:0 minmax(0,1fr)}
+        .admin-layout.admin-sidebar-collapsed>.admin-sidebar{display:none}
+        @media(max-width:700px){.admin-top-left{display:flex}.admin-layout.admin-sidebar-collapsed{display:block}.admin-layout.admin-sidebar-collapsed>.admin-sidebar{display:block}}
         .admin-secondary-nav{height:58px;min-height:58px;display:flex;align-items:stretch;gap:8px;padding:0 22px;background:#fff;border-bottom:1px solid #e4e9f0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;white-space:nowrap}
         .admin-secondary-nav a{display:flex;flex:1 1 0;justify-content:center;align-items:center;gap:9px;min-width:0;min-height:46px;padding:0 16px;border-radius:5px;color:#526078;font-size:13px;font-weight:650;text-decoration:none}
         .admin-secondary-nav a:hover,.admin-secondary-nav a.active{background:#edf5ff;color:#087beb}
@@ -42,13 +48,13 @@
 <div class="admin-layout">
 @php
     $adminUser = auth()->user();
-    $showContentTabs = ($adminUser->hasAdminPermission('products.manage') || $adminUser->hasAdminPermission('services.manage') || $adminUser->hasAdminPermission('blog.manage') || $adminUser->hasAdminPermission('portfolio.manage')) && (request()->routeIs('admin.catalog.*','admin.product-categories*','admin.content.*','admin.blog-categories*'));
+    $showContentTabs = ($adminUser->hasAdminPermission('products.manage') || $adminUser->hasAdminPermission('services.manage') || $adminUser->hasAdminPermission('blog.manage') || $adminUser->hasAdminPermission('portfolio.manage')) && (request()->routeIs('admin.catalog.*','admin.product-categories*','admin.product-branding.*','admin.content.*','admin.blog-categories*'));
     $showBrandingTabs = $adminUser->hasAdminPermission('branding.manage') && request()->routeIs('admin.product-branding.*');
     $showAccessTabs = request()->routeIs('admin.settings*','admin.seo*','admin.users*','admin.roles*','admin.activity*') && ($adminUser->hasAdminPermission('settings.manage') || $adminUser->hasAdminPermission('seo.manage') || $adminUser->hasAdminPermission('users.manage') || $adminUser->hasAdminPermission('activity.view'));
     $showAdminSecondaryNav = $showContentTabs || $showBrandingTabs || $showAccessTabs;
 @endphp
 <aside id="admin-sidebar" class="admin-sidebar {{ $showAdminSecondaryNav ? 'admin-sidebar-with-tabs' : '' }}" aria-label="Admin navigation">
-        <a class="brand admin-sidebar-brand" href="{{ route('admin.dashboard') }}"><img class="brand-symbol" src="{{ asset('brand/matechgrid-symbol.png') }}" alt=""><span class="brand-name">Matech<span>Grid</span><small>ADMIN</small></span></a>
+        <a class="brand admin-sidebar-brand" href="{{ route('admin.dashboard') }}"><img class="admin-brand-image" src="{{ $brandLogoUrl }}" alt="{{ $companyName }}"><span class="admin-brand-label">ADMIN</span></a>
         <span class="nav-caption">Main modules</span>@if(auth()->user()->hasAdminPermission('dashboard.view'))<a data-turbo-frame="admin-content" href="{{ route('admin.dashboard') }}" @class(['active'=>request()->routeIs('admin.dashboard')])><i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span>Dashboard</span></a>@endif
         @if(auth()->user()->hasAdminPermission('products.manage'))<a data-turbo-frame="admin-content" href="{{ route('admin.catalog.index','products') }}" @class(['active'=>request()->routeIs('admin.catalog.*') && request()->route('kind')==='products'])><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span>Products</span></a>@endif
         @if(auth()->user()->hasAdminPermission('services.manage'))<a data-turbo-frame="admin-content" href="{{ route('admin.catalog.index','services') }}" @class(['active'=>request()->routeIs('admin.catalog.*') && request()->route('kind')==='services'])><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i><span>Services</span></a>@endif
@@ -60,7 +66,7 @@
     </aside>
 <div class="admin-workspace">
 <header class="admin-topbar">
-        <div class="admin-top-left"><button class="admin-menu-toggle" type="button" aria-label="Open admin navigation" aria-expanded="false" onclick="toggleAdminSidebar(this)"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
+        <div class="admin-top-left"><button class="admin-menu-toggle" type="button" aria-label="Hide admin sidebar" aria-expanded="true" aria-controls="admin-sidebar" onclick="toggleAdminSidebar(this)"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
     <div class="admin-header-tools">
         @if(auth()->user()->hasAdminPermission('dashboard.view') || auth()->user()->hasAdminPermission('products.manage') || auth()->user()->hasAdminPermission('services.manage') || auth()->user()->hasAdminPermission('blog.manage') || auth()->user()->hasAdminPermission('portfolio.manage') || auth()->user()->hasAdminPermission('sales.manage'))<form class="admin-search" data-turbo-frame="admin-content" method="get" action="{{ route('admin.search') }}" role="search"><input name="q" value="{{ request('q') }}" placeholder="Search admin…" aria-label="Search admin records"><button type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></form>@endif
         <details class="admin-notifications"><summary aria-label="Notifications"><i class="fa-solid fa-bell" aria-hidden="true"></i>@if(($newInquiryCount??0)+($pendingDemoCount??0)>0)<span class="admin-notification-count">{{ ($newInquiryCount??0)+($pendingDemoCount??0) }}</span>@endif</summary><div class="admin-popover"><strong>Notifications</strong>@if(($newInquiryCount??0)>0)<a class="admin-notification-link" href="{{ route('admin.inquiries',['status'=>'New']) }}"><i class="fa-solid fa-envelope" aria-hidden="true"></i><span>New inquiries</span><b>{{ $newInquiryCount }}</b></a>@endif @if(($pendingDemoCount??0)>0)<a class="admin-notification-link" href="{{ route('admin.demos',['status'=>'pending']) }}"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>Pending demos</span><b>{{ $pendingDemoCount }}</b></a>@endif @if(($newInquiryCount??0)+($pendingDemoCount??0)===0)<small>{{ auth()->user()->role==='content_manager' ? 'No new notifications.' : 'You’re all caught up.' }}</small>@endif</div></details>
@@ -70,7 +76,7 @@
 </header>
 @if($showAdminSecondaryNav)
 <nav class="admin-secondary-nav" aria-label="Additional admin sections">
-    @if($showContentTabs && ((request()->routeIs('admin.catalog.*') && request()->route('kind')==='products') || request()->routeIs('admin.product-categories*')))
+    @if($showContentTabs && ((request()->routeIs('admin.catalog.*') && request()->route('kind')==='products') || request()->routeIs('admin.product-categories*','admin.product-branding.*')))
     <a data-turbo-frame="admin-content" href="{{ route('admin.catalog.index','products') }}" @class(['active'=>request()->routeIs('admin.catalog.*') && request()->route('kind')==='products'])><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Products</a>
     <a data-turbo-frame="admin-content" href="{{ route('admin.product-categories') }}" @class(['active'=>request()->routeIs('admin.product-categories*')])><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Product categories</a>
     <a data-turbo-frame="admin-content" href="{{ route('admin.product-branding.index') }}" @class(['active'=>request()->routeIs('admin.product-branding.*')])><i class="fa-solid fa-palette" aria-hidden="true"></i>Product branding</a>
@@ -99,8 +105,13 @@
 </div>
 </div>
 <script>
-function toggleAdminSidebar(button){const menu=document.getElementById('admin-sidebar');const open=menu.classList.toggle('open');document.getElementById('admin-overlay').classList.toggle('open',open);button.setAttribute('aria-expanded',String(open))}
-function closeAdminSidebar(){document.getElementById('admin-sidebar')?.classList.remove('open');document.getElementById('admin-overlay')?.classList.remove('open');document.querySelector('.admin-menu-toggle')?.setAttribute('aria-expanded','false')}
+window.adminSidebarStorageKey='matechgrid-admin-sidebar-hidden';
+function updateAdminSidebarToggle(button,expanded){button.setAttribute('aria-expanded',String(expanded));button.setAttribute('aria-label',expanded?'Hide admin sidebar':'Show admin sidebar');button.title=expanded?'Hide sidebar':'Show sidebar';button.querySelector('i')?.classList.toggle('fa-bars',window.matchMedia('(max-width:700px)').matches);button.querySelector('i')?.classList.toggle('fa-angles-left',!window.matchMedia('(max-width:700px)').matches&&expanded);button.querySelector('i')?.classList.toggle('fa-angles-right',!window.matchMedia('(max-width:700px)').matches&&!expanded)}
+function toggleAdminSidebar(button){const layout=document.querySelector('.admin-layout');const menu=document.getElementById('admin-sidebar');const overlay=document.getElementById('admin-overlay');if(window.matchMedia('(max-width:700px)').matches){const open=menu.classList.toggle('open');overlay.classList.toggle('open',open);updateAdminSidebarToggle(button,open);return}const hidden=layout.classList.toggle('admin-sidebar-collapsed');localStorage.setItem(window.adminSidebarStorageKey,String(hidden));updateAdminSidebarToggle(button,!hidden)}
+function closeAdminSidebar(){document.getElementById('admin-sidebar')?.classList.remove('open');document.getElementById('admin-overlay')?.classList.remove('open');const button=document.querySelector('.admin-menu-toggle');if(button&&window.matchMedia('(max-width:700px)').matches){updateAdminSidebarToggle(button,false)}}
+function initializeAdminSidebar(){const layout=document.querySelector('.admin-layout');const button=document.querySelector('.admin-menu-toggle');if(!layout||!button)return;const mobile=window.matchMedia('(max-width:700px)').matches;layout.classList.toggle('admin-sidebar-collapsed',!mobile&&localStorage.getItem(window.adminSidebarStorageKey)==='true');if(mobile){document.getElementById('admin-sidebar')?.classList.remove('open');document.getElementById('admin-overlay')?.classList.remove('open')}updateAdminSidebarToggle(button,mobile?false:!layout.classList.contains('admin-sidebar-collapsed'))}
+initializeAdminSidebar();
+if(!window.adminSidebarEventsBound){window.addEventListener('resize',initializeAdminSidebar);document.addEventListener('turbo:frame-load',initializeAdminSidebar);window.adminSidebarEventsBound=true}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeAdminSidebar();document.querySelectorAll('.admin-topbar details[open]').forEach(menu=>menu.removeAttribute('open'))}})
 document.querySelector('.admin-search')?.addEventListener('submit',event=>{const form=event.currentTarget;if(window.matchMedia('(max-width:700px)').matches&&!form.classList.contains('expanded')){event.preventDefault();form.classList.add('expanded');form.querySelector('input')?.focus()}})
 </script>

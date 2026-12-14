@@ -91,7 +91,7 @@ class AdminContentController extends Controller
             $item->load('images');
         }
 
-return view('admin.content-form', compact('kind', 'item'));
+        return view('admin.content-form', compact('kind', 'item'));
     }
 
     public function store(Request $request, string $kind)
@@ -105,7 +105,7 @@ return view('admin.content-form', compact('kind', 'item'));
             return response()->json(['message' => 'Content created.']);
         }
 
-return redirect()->route('admin.content.index', $kind)->with('success', 'Content created.');
+        return redirect()->route('admin.content.index', $kind)->with('success', 'Content created.');
     }
 
     public function update(Request $request, string $kind, int $id)
@@ -119,7 +119,7 @@ return redirect()->route('admin.content.index', $kind)->with('success', 'Content
             return response()->json(['message' => 'Content updated.']);
         }
 
-return redirect()->route('admin.content.index', $kind)->with('success', 'Content updated.');
+        return redirect()->route('admin.content.index', $kind)->with('success', 'Content updated.');
     }
 
     public function destroy(string $kind, int $id)
@@ -149,11 +149,11 @@ return redirect()->route('admin.content.index', $kind)->with('success', 'Content
     private function persist(Request $request, string $kind, ?Model $item = null): Model
     {
         $rules = match ($kind) {
-            'projects' => ['title' => 'required|string|max:190', 'slug' => ['nullable', 'string', 'max:190', Rule::unique('projects')->ignore($item?->id)], 'category' => 'nullable|string|max:120', 'client_name' => 'nullable|string|max:190', 'description' => 'required|string|max:20000', 'problem' => 'nullable|string|max:20000', 'solution' => 'nullable|string|max:20000', 'technologies' => 'nullable|string|max:2000', 'url' => 'nullable|url|max:500', 'image' => 'nullable|image|max:5120', 'remove_image' => 'nullable|boolean', 'screenshots' => 'nullable|array|max:12', 'screenshots.*' => 'image|max:5120', 'featured' => 'nullable|boolean', 'published' => 'nullable|boolean', 'seo_title' => 'nullable|string|max:190', 'seo_description' => 'nullable|string|max:320'],
-            'posts' => ['title' => 'required|string|max:190', 'slug' => ['nullable', 'string', 'max:190', Rule::unique('posts')->ignore($item?->id)], 'category_name' => 'nullable|string|max:120', 'excerpt' => 'nullable|string|max:500', 'body' => 'required|string|max:50000', 'image' => 'nullable|image|max:5120', 'remove_image' => 'nullable|boolean', 'featured' => 'nullable|boolean', 'status' => 'required|in:draft,published', 'published_at' => 'nullable|date', 'seo_title' => 'nullable|string|max:190', 'seo_description' => 'nullable|string|max:320'],
+            'projects' => ['title' => 'required|string|max:190', 'slug' => ['nullable', 'string', 'max:190', Rule::unique('projects')->ignore($item?->id)], 'category' => 'nullable|string|max:120', 'client_name' => 'nullable|string|max:190', 'description' => 'required|string|max:20000', 'problem' => 'nullable|string|max:20000', 'solution' => 'nullable|string|max:20000', 'technologies' => 'nullable|string|max:2000', 'url' => 'nullable|url|max:500', 'image' => 'nullable|image|max:1048576', 'remove_image' => 'nullable|boolean', 'screenshots' => 'nullable|array|max:12', 'screenshots.*' => 'image|max:1048576', 'featured' => 'nullable|boolean', 'published' => 'nullable|boolean', 'seo_title' => 'nullable|string|max:190', 'seo_description' => 'nullable|string|max:320'],
+            'posts' => ['title' => 'required|string|max:190', 'slug' => ['nullable', 'string', 'max:190', Rule::unique('posts')->ignore($item?->id)], 'category_name' => 'nullable|string|max:120', 'excerpt' => 'nullable|string|max:500', 'body' => 'required|string|max:50000', 'image' => 'nullable|image|max:1048576', 'remove_image' => 'nullable|boolean', 'featured' => 'nullable|boolean', 'status' => 'required|in:draft,published', 'published_at' => 'nullable|date', 'seo_title' => 'nullable|string|max:190', 'seo_description' => 'nullable|string|max:320'],
             'faqs' => ['question' => 'required|string|max:500', 'answer' => 'required|string|max:10000', 'sort_order' => 'required|integer|min:0|max:10000', 'published' => 'nullable|boolean'],
             'industries' => ['name' => 'required|string|max:190', 'slug' => ['nullable', 'string', 'max:190', Rule::unique('industries')->ignore($item?->id)], 'description' => 'required|string|max:10000', 'challenges' => 'nullable|string|max:10000', 'solutions' => 'nullable|string|max:10000', 'seo_title' => 'nullable|string|max:190', 'seo_description' => 'nullable|string|max:320', 'published' => 'nullable|boolean'],
-            default => ['name' => 'required|string|max:190', 'role' => 'nullable|string|max:190', 'company' => 'nullable|string|max:190', 'quote' => 'required|string|max:5000', 'image' => 'nullable|image|max:5120', 'remove_image' => 'nullable|boolean', 'approved' => 'nullable|boolean', 'published' => 'nullable|boolean'],
+            default => ['name' => 'required|string|max:190', 'role' => 'nullable|string|max:190', 'company' => 'nullable|string|max:190', 'quote' => 'required|string|max:5000', 'image' => 'nullable|image|max:1048576', 'remove_image' => 'nullable|boolean', 'approved' => 'nullable|boolean', 'published' => 'nullable|boolean'],
         };
         $data = $request->validate($rules);
         $screenshots = $data['screenshots'] ?? [];
@@ -194,7 +194,7 @@ return redirect()->route('admin.content.index', $kind)->with('success', 'Content
         $item->save();
         if ($kind === 'projects' && $screenshots) {
             foreach ($screenshots as $order => $image) {
-                ProjectImage::create(['project_id' => $item->id, 'path' => $image->store('site/projects','public'), 'sort_order' => $order]);
+                ProjectImage::create(['project_id' => $item->id, 'path' => $image->store('site/projects', 'public'), 'sort_order' => $order]);
             }
         }
 

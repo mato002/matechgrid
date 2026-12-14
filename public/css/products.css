@@ -57,6 +57,7 @@
 .products-results-bar p strong{color:#1e2f47;font-size:14px}
 .products-results-bar>a{color:#087beb;font-size:11px;font-weight:750}
 .products-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px}
+.products-card-grid-single{grid-template-columns:minmax(0,560px);justify-content:center}
 .product-card-premium{position:relative;display:flex;min-width:0;flex-direction:column;overflow:hidden;border:1px solid #d8e2ed;border-top:4px solid #087beb;border-radius:11px;background:#fff;box-shadow:0 8px 24px #102b7010;animation:product-card-reveal .55s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(var(--card-index,0)*65ms);transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
 .product-card-premium:nth-child(3n+2){border-top-color:#e28a28}
 .product-card-premium:nth-child(3n){border-top-color:#168b72}
@@ -73,6 +74,14 @@
 .product-preview-top .products-brand-mark>span{top:0;right:1px;font-size:8px}
 .product-preview-top>i{margin-left:auto;color:#91a1b5;font-size:16px;font-style:normal}
 .product-preview-content{padding:14px 16px}
+.product-preview-dashboard{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.product-preview-stat{display:flex;height:43px;flex-direction:column;justify-content:center;gap:6px;padding:0 10px;border:1px solid #e8eef5;border-radius:5px;background:#fff}
+.product-preview-stat>i{display:block;width:62%;height:5px;border-radius:5px;background:#dce7f3}
+.product-preview-stat>i:first-child{width:34%;height:4px;background:#9abce3}
+.product-preview-chart{display:flex;height:61px;grid-column:1/-1;align-items:end;gap:8px;padding:9px 12px;border:1px solid #e8eef5;border-radius:5px;background:repeating-linear-gradient(to bottom,#fff 0,#fff 19px,#edf2f7 20px,#fff 21px)}
+.product-preview-chart>i{display:block;flex:1;height:35%;border-radius:3px 3px 0 0;background:#9fc8f3}
+.product-preview-chart>i:nth-child(2n){height:68%;background:#6eaaeb}
+.product-preview-chart>i:nth-child(3n){height:52%}
 .product-preview-label{display:block;color:#748398;font-size:9px;font-weight:800;letter-spacing:.13em}
 .product-preview-content>strong{display:block;overflow:hidden;margin:5px 0 10px;color:#1b2c47;font-size:15px;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
 .product-preview-divider{height:1px;margin-bottom:8px;background:#e9eef5}

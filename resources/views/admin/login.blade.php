@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#102b70">
     <title>Admin sign in | MatechGrid Softwares</title>
-    <link rel="icon" type="image/png" href="{{ asset('brand/matechgrid-symbol.png') }}">
+    <link rel="icon" type="image/png" href="{{ $brandFaviconUrl }}">
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin-auth.css') }}">
@@ -14,9 +14,9 @@
 <body class="auth-page">
 <main class="auth-shell">
     <aside class="auth-brand-panel">
-        <a class="auth-brand" href="{{ route('home') }}" aria-label="MatechGrid Softwares home">
-            <img src="{{ asset('brand/matechgrid-symbol.png') }}" alt="">
-            <span>MatechGrid <strong>Softwares</strong></span>
+        <a class="auth-brand" href="{{ route('home') }}" aria-label="{{ $companyName }} home">
+            <img src="{{ $brandLogoUrl }}" alt="{{ $companyName }}">
+            <span>ADMIN</span>
         </a>
         <div class="auth-brand-message">
             <span class="auth-kicker"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> SECURE ADMIN WORKSPACE</span>

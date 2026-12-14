@@ -193,3 +193,22 @@ p{color:#43536b;font-weight:500}
 @media(max-width:850px){.admin-profile-content-grid{grid-template-columns:1fr}.admin-profile-hero{align-items:flex-start;flex-direction:column}.admin-profile-hero-meta{justify-items:start}.admin-profile-nav{overflow-x:auto;justify-content:flex-start}.admin-profile-nav a{flex:0 0 auto}}
 @media(max-width:560px){.admin-profile-identity{align-items:flex-start;gap:12px}.admin-profile-avatar{width:58px;height:58px;font-size:23px!important}.admin-profile-identity-copy h2{font-size:19px}.admin-profile-hero{padding:18px}.admin-profile-nav a{min-height:38px;padding:0 10px;font-size:10px}.admin-profile-edit-form,.admin-profile-password-row{grid-template-columns:1fr}.admin-profile-edit-form label.full{grid-column:auto}.admin-profile-form-actions{align-items:stretch;flex-direction:column}.admin-profile-form-actions .button{width:100%;justify-content:center}.admin-profile-section{padding:16px}}
 .nav-links>a:not(.button)>i{margin-right:5px;font-size:.9em}.footer-grid h4 i{width:17px;margin-right:7px;color:var(--orange);text-align:center}.footer-grid>div:not(:first-child)>a>i{width:16px;margin-right:7px;color:#79b7ff;text-align:center}.text-link>i{font-size:.9em;transition:transform .18s ease}.text-link:hover>i{transform:translateX(3px)}
+.site-header .nav-links>a:not(.button){display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none}.site-header .nav-links>a:not(.button)>i{display:inline-block;flex:none;line-height:1}.site-header .nav-links{flex:1;justify-content:flex-end;gap:clamp(12px,1.35vw,26px);min-width:0}.site-header .nav-links>.button{flex:none;white-space:nowrap;gap:10px}.site-header .brand{flex:none;min-width:0}.site-header .brand img{flex:none;object-fit:contain}.site-header .brand .brand-name{overflow:hidden;text-overflow:ellipsis}@media(max-width:980px){.site-header .nav-links>a:not(.button){display:flex;align-items:center;gap:12px}.site-header .nav-links>a:not(.button)>i{width:20px;text-align:center}.site-header .nav-links{align-items:stretch;gap:0}.site-header .brand .brand-name{font-size:clamp(14px,2vw,18px)}}
+
+/* Compact shared footer layout on phones. */
+@media(max-width:700px){
+    .footer .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;padding-bottom:22px}
+    .footer .footer-brand-column,.footer .footer-qr{grid-column:1/-1}
+    .footer .footer-copy{margin:10px 0 0;font-size:11px;line-height:1.5}
+    .footer .footer-social{margin-top:12px}
+    .footer .footer-social h4{margin-bottom:8px}
+    .footer .footer-grid h4{margin-bottom:9px;font-size:12px}
+    .footer .footer-grid>div:not(:first-child)>a{margin:7px 0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+    .footer .social-links{gap:7px}
+    .footer .social-links a{min-height:34px;padding:0 9px;font-size:11px}
+    .footer .footer-qr{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid #ffffff1c}
+    .footer .footer-qr h4{margin:0;flex:1}
+    .footer .footer-qr>a{flex-direction:row;align-items:center;gap:8px}
+    .footer .footer-qr-image{width:76px;height:76px;padding:6px}
+    .footer .footer-bottom{flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:13px 0;font-size:10px}
+}

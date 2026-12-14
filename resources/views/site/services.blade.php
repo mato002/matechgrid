@@ -22,7 +22,7 @@
                 <div class="service-hero-actions"><a class="button" href="#service-list">Explore our services <span>↓</span></a><a class="service-text-link" href="{{ route('contact', ['type' => 'quote']) }}">Discuss a project <span>↗</span></a></div>
             </div>
             <div class="service-hero-art service-hero-photo">
-                @if($servicesHeroImage)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($servicesHeroImage) }}" alt="MatechGrid services" fetchpriority="high">@else<img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&amp;fit=crop&amp;w=1400&amp;q=84" alt="Colleagues collaborating around a laptop" fetchpriority="high">@endif
+                @if($servicesHeroImage)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($servicesHeroImage) }}" alt="MatechGrid services" fetchpriority="high">@else<img src="{{ config('brand.default_services_hero') }}" alt="Colleagues collaborating around a laptop" fetchpriority="high">@endif
                 <div class="service-hero-photo-overlay"><span>PEOPLE. PROCESS. TECHNOLOGY.</span><strong>Build a better way<br>to work.</strong><small>Explore services for your next step.</small></div>
             </div>
         </div>

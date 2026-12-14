@@ -10,6 +10,7 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -27,10 +28,29 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        View::composer([
+            'site.layout',
+            'admin.layout',
+            'admin.login',
+            'admin.forgot-password',
+            'admin.reset-password',
+            'admin.two-factor-challenge',
+        ], function ($view): void {
+            $logoPath = Setting::get('logo');
+            $faviconPath = Setting::get('favicon');
+
+            $view->with('brandLogoUrl', $logoPath
+                ? Storage::disk('public')->url($logoPath)
+                : asset(config('brand.default_logo')));
+            $view->with('brandFaviconUrl', $faviconPath
+                ? Storage::disk('public')->url($faviconPath)
+                : asset(config('brand.default_favicon')));
+            $view->with('companyName', Setting::get('company_name', 'MatechGrid Softwares'));
+        });
+
         View::composer('site.layout', function ($view): void {
             $routeName = request()->route()?->getName();
             $view->with('pageSeo', $routeName ? PageSeo::where('page_key', $routeName)->first() : null);
-            $view->with('companyName', Setting::get('company_name', 'MatechGrid Softwares'));
             $view->with('brandTagline', Setting::get('tagline', 'Building Technology. Powering Businesses.'));
 
             $qrRenderer = new ImageRenderer(

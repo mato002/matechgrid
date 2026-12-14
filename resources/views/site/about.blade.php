@@ -11,10 +11,10 @@
                 @if($aboutHeroImage)
                     <img class="about-hero-photo-image" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($aboutHeroImage) }}" alt="{{ $company }} team collaborating on business technology" fetchpriority="high">
                 @else
-                    <img class="about-hero-photo-image" src="https://images.pexels.com/photos/4623089/pexels-photo-4623089.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1400" alt="A diverse team discussing ideas around a laptop" fetchpriority="high">
+                    <img class="about-hero-photo-image" src="{{ config('brand.default_about_hero') }}" alt="A diverse team discussing ideas around a laptop" fetchpriority="high">
                 @endif
                 <div class="about-photo-overlay"><span>BUSINESS FIRST. TECHNOLOGY WITH PURPOSE.</span><strong>Build for the way<br>people work.</strong><small>Thoughtful software. Practical progress.</small></div>
-                @unless($aboutHeroImage)<a class="about-photo-credit" href="https://www.pexels.com/photo/people-working-in-office-4623089/" target="_blank" rel="noopener">Photo by Ketut Subiyanto / Pexels</a>@endunless
+                @unless($aboutHeroImage)<a class="about-photo-credit" href="{{ config('brand.default_about_hero_credit') }}" target="_blank" rel="noopener">Photo by Ketut Subiyanto / Pexels</a>@endunless
             </div>
         </div>
     </section>

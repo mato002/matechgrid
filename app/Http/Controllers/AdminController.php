@@ -27,11 +27,12 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -197,13 +198,35 @@ class AdminController extends Controller
             return view('admin.dashboard-sales', ['newInquiries' => Inquiry::where('status', 'New')->count(), 'pendingDemos' => Inquiry::where('type', 'demo')->where(fn ($q) => $q->whereNull('demo_status')->orWhere('demo_status', 'pending'))->count(), 'recent' => Inquiry::latest()->paginate(8)]);
         }
         $stats = [];
+        $statLinks = [];
+        $newInquiryCount = 0;
+        $pendingDemoCount = 0;
+        if ($canSales) {
+            $newInquiryCount = Inquiry::where('status', 'New')->count();
+            $pendingDemoCount = Inquiry::where('type', 'demo')->where(fn ($q) => $q->whereNull('demo_status')->orWhere('demo_status', 'pending'))->count();
+            $stats['Total inquiries'] = Inquiry::count();
+            $statLinks['Total inquiries'] = route('admin.inquiries');
+        }
         if ($canProducts) {
             $stats += ['Products' => Product::count(), 'Published products' => Product::where('published', true)->count(), 'Coming soon' => Product::where('availability', 'Coming Soon')->count()];
+            $statLinks += [
+                'Products' => route('admin.catalog.index', 'products'),
+                'Published products' => route('admin.catalog.index', ['products', 'status' => 'published']),
+                'Coming soon' => route('admin.catalog.index', ['products', 'availability' => 'Coming Soon']),
+            ];
         }
-        if ($canServices) $stats['Services'] = Service::count();
-        if ($canPortfolio) $stats['Portfolio projects'] = Project::count();
-        if ($canBlog) $stats['Published blog posts'] = Post::where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())->count();
-        if ($canSales) $stats += ['Total inquiries' => Inquiry::count(), 'New inquiries' => Inquiry::where('status', 'New')->count(), 'Pending demo requests' => Inquiry::where('type', 'demo')->where(fn ($q) => $q->whereNull('demo_status')->orWhere('demo_status', 'pending'))->count()];
+        if ($canServices) {
+            $stats['Services'] = Service::count();
+            $statLinks['Services'] = route('admin.catalog.index', 'services');
+        }
+        if ($canPortfolio) {
+            $stats['Portfolio projects'] = Project::count();
+            $statLinks['Portfolio projects'] = route('admin.content.index', 'projects');
+        }
+        if ($canBlog) {
+            $stats['Published blog posts'] = Post::where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())->count();
+            $statLinks['Published blog posts'] = route('admin.content.index', 'posts');
+        }
         $now = now();
         $currentMonthInquiries = $canSales ? Inquiry::whereBetween('created_at', [$now->copy()->startOfMonth(), $now])->count() : 0;
         $previousMonthInquiries = $canSales ? Inquiry::whereBetween('created_at', [$now->copy()->subMonth()->startOfMonth(), $now->copy()->startOfMonth()])->count() : 0;
@@ -221,17 +244,28 @@ class AdminController extends Controller
         $inquiryTrend = $days->map(fn ($day) => ['label' => $day->format('D'), 'date' => $day->toDateString(), 'count' => (int) $dailyCounts->get($day->toDateString(), 0)]);
         $statusCounts = $canSales ? Inquiry::selectRaw('status, COUNT(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status') : collect();
         $followUps = $canSales ? Inquiry::whereNotNull('follow_up_at')->whereDate('follow_up_at', '<=', $now)->whereNotIn('status', ['Converted', 'Closed'])->orderBy('follow_up_at')->take(5)->get() : collect();
+        $overdueFollowUpCount = $canSales ? Inquiry::whereNotNull('follow_up_at')->whereDate('follow_up_at', '<=', $now->toDateString())->whereNotIn('status', ['Converted', 'Closed'])->count() : 0;
         $upcomingDemos = $canSales ? Inquiry::where('type', 'demo')->whereIn('demo_status', ['pending', 'confirmed', 'rescheduled'])->whereNotNull('preferred_date')->whereDate('preferred_date', '>=', $now->toDateString())->orderBy('preferred_date')->take(5)->get() : collect();
         $recentContent = collect();
-        if ($canProducts) $recentContent = $recentContent->concat(Product::latest('updated_at')->take(3)->get(['id', 'name as title', 'updated_at'])->map(fn ($item) => ['title' => $item->title, 'type' => 'Product', 'updated_at' => $item->updated_at, 'url' => route('admin.catalog.edit', ['products', $item->id])]));
-        if ($canBlog) $recentContent = $recentContent->concat(Post::latest('updated_at')->take(3)->get(['id', 'title', 'updated_at'])->map(fn ($item) => ['title' => $item->title, 'type' => 'Article', 'updated_at' => $item->updated_at, 'url' => route('admin.content.edit', ['posts', $item->id])]));
-        if ($canPortfolio) $recentContent = $recentContent->concat(Project::latest('updated_at')->take(3)->get(['id', 'title', 'updated_at'])->map(fn ($item) => ['title' => $item->title, 'type' => 'Project', 'updated_at' => $item->updated_at, 'url' => route('admin.content.edit', ['projects', $item->id])]));
+        if ($canProducts) {
+            $recentContent = $recentContent->concat(Product::latest('updated_at')->take(3)->get(['id', 'name as title', 'updated_at'])->map(fn ($item) => ['title' => $item->title, 'type' => 'Product', 'updated_at' => $item->updated_at, 'url' => route('admin.catalog.edit', ['products', $item->id])]));
+        }
+        if ($canBlog) {
+            $recentContent = $recentContent->concat(Post::latest('updated_at')->take(3)->get(['id', 'title', 'updated_at'])->map(fn ($item) => ['title' => $item->title, 'type' => 'Article', 'updated_at' => $item->updated_at, 'url' => route('admin.content.edit', ['posts', $item->id])]));
+        }
+        if ($canPortfolio) {
+            $recentContent = $recentContent->concat(Project::latest('updated_at')->take(3)->get(['id', 'title', 'updated_at'])->map(fn ($item) => ['title' => $item->title, 'type' => 'Project', 'updated_at' => $item->updated_at, 'url' => route('admin.content.edit', ['projects', $item->id])]));
+        }
         $recentContent = $recentContent->sortByDesc('updated_at')->take(6)->values();
 
         return view('admin.dashboard', [
             'stats' => $stats, 'recent' => $canSales ? Inquiry::latest()->take(6)->get() : collect(), 'recentActivity' => $activityQuery->take(8)->get(),
             'inquiryTrend' => $inquiryTrend, 'statusCounts' => $statusCounts, 'currentMonthInquiries' => $currentMonthInquiries, 'previousMonthInquiries' => $previousMonthInquiries,
             'followUps' => $canSales ? $followUps : collect(), 'upcomingDemos' => $canSales ? $upcomingDemos : collect(), 'recentContent' => $recentContent,
+            'statLinks' => $statLinks, 'overdueFollowUpCount' => $overdueFollowUpCount,
+            'newInquiryCount' => $newInquiryCount, 'pendingDemoCount' => $pendingDemoCount,
+            'canSales' => $canSales, 'canProducts' => $canProducts, 'canServices' => $canServices, 'canBlog' => $canBlog,
+            'canPortfolio' => $canPortfolio, 'canActivity' => $user->hasAdminPermission('activity.view'),
         ]);
     }
 
@@ -271,7 +305,7 @@ class AdminController extends Controller
 
     public function inquiries(Request $request)
     {
-        $items = Inquiry::query()->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.$request->q.'%')->orWhere('email', 'like', '%'.$request->q.'%')->orWhere('company', 'like', '%'.$request->q.'%')))->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))->latest()->paginate(15)->withQueryString();
+        $items = Inquiry::query()->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.$request->q.'%')->orWhere('email', 'like', '%'.$request->q.'%')->orWhere('company', 'like', '%'.$request->q.'%')))->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))->when($request->boolean('follow_up_due'), fn ($q) => $q->whereNotNull('follow_up_at')->whereDate('follow_up_at', '<=', today())->whereNotIn('status', ['Converted', 'Closed']))->latest()->paginate(15)->withQueryString();
 
         return view('admin.inquiries', ['items' => $items]);
     }
@@ -387,7 +421,7 @@ class AdminController extends Controller
     public function updateSettings(Request $request)
     {
         abort_unless(auth()->user()->hasAdminPermission('settings.manage'), 403);
-        $data = $request->validate(['company_name' => 'required|string|max:190', 'tagline' => 'nullable|string|max:190', 'email' => 'nullable|email|max:190', 'phone' => 'nullable|string|max:60', 'whatsapp' => 'nullable|string|max:60', 'address' => 'nullable|string|max:500', 'footer_description' => 'nullable|string|max:1000', 'copyright_text' => 'nullable|string|max:240', 'inquiry_notification_email' => 'nullable|email|max:190', 'linkedin_url' => 'nullable|url|max:500', 'facebook_url' => 'nullable|url|max:500', 'instagram_url' => 'nullable|url|max:500', 'logo_upload' => 'nullable|image|max:2048', 'favicon_upload' => 'nullable|image|max:1024', 'about_hero_image_upload' => 'nullable|image|max:4096', 'services_hero_image_upload' => 'nullable|image|max:4096', 'remove_logo' => 'nullable|boolean', 'remove_favicon' => 'nullable|boolean', 'remove_about_hero_image' => 'nullable|boolean', 'remove_services_hero_image' => 'nullable|boolean']);
+        $data = $request->validate(['company_name' => 'required|string|max:190', 'tagline' => 'nullable|string|max:190', 'email' => 'nullable|email|max:190', 'phone' => 'nullable|string|max:60', 'whatsapp' => 'nullable|string|max:60', 'address' => 'nullable|string|max:500', 'footer_description' => 'nullable|string|max:1000', 'copyright_text' => 'nullable|string|max:240', 'inquiry_notification_email' => 'nullable|email|max:190', 'linkedin_url' => 'nullable|url|max:500', 'facebook_url' => 'nullable|url|max:500', 'instagram_url' => 'nullable|url|max:500', 'logo_upload' => 'nullable|image|max:1048576', 'favicon_upload' => 'nullable|image|max:1048576', 'about_hero_image_upload' => 'nullable|image|max:1048576', 'services_hero_image_upload' => 'nullable|image|max:1048576', 'remove_logo' => 'nullable|boolean', 'remove_favicon' => 'nullable|boolean', 'remove_about_hero_image' => 'nullable|boolean', 'remove_services_hero_image' => 'nullable|boolean']);
         foreach (['logo_upload' => 'logo', 'favicon_upload' => 'favicon', 'about_hero_image_upload' => 'about_hero_image', 'services_hero_image_upload' => 'services_hero_image'] as $field => $key) {
             $removeField = 'remove_'.$key;
             if ($request->hasFile($field) || $request->boolean($removeField)) {
@@ -429,7 +463,7 @@ class AdminController extends Controller
             'permissions' => ['required', 'array', 'min:1'],
             'permissions.*' => ['string', Rule::in(array_keys(AdminRole::PERMISSIONS))],
         ]);
-        $key = 'custom_'.str_replace('-', '_', \Illuminate\Support\Str::slug($data['name']));
+        $key = 'custom_'.str_replace('-', '_', Str::slug($data['name']));
         if (AdminRole::where('key', $key)->exists()) {
             return back()->withErrors(['name' => 'A role with a similar name already exists.'])->withInput();
         }
@@ -568,7 +602,7 @@ class AdminController extends Controller
         return back()->with('success', 'Scan the setup key in your authenticator app, then verify a current code to finish.');
     }
 
-    public function twoFactorQr(Request $request): \Illuminate\Http\Response
+    public function twoFactorQr(Request $request): Response
     {
         $setupStartedAt = (int) $request->session()->get('totp_setup_started_at', 0);
         $encryptedSecret = $setupStartedAt >= now()->subMinutes(10)->timestamp ? $request->session()->get('totp_setup_secret') : null;
@@ -795,7 +829,7 @@ class AdminController extends Controller
     {
         $allowed = ['home', 'about', 'products.index', 'services.index', 'portfolio.index', 'blog.index', 'industries', 'contact', 'privacy', 'terms'];
         abort_unless(in_array($pageKey, $allowed, true), 404);
-        $data = $request->validate(['title' => 'nullable|string|max:190', 'description' => 'nullable|string|max:320', 'canonical_url' => 'nullable|url|max:500', 'robots' => ['required', Rule::in(['index,follow', 'index,nofollow', 'noindex,follow', 'noindex,nofollow'])], 'og_image' => 'nullable|image|max:5120', 'remove_og_image' => 'nullable|boolean']);
+        $data = $request->validate(['title' => 'nullable|string|max:190', 'description' => 'nullable|string|max:320', 'canonical_url' => 'nullable|url|max:500', 'robots' => ['required', Rule::in(['index,follow', 'index,nofollow', 'noindex,follow', 'noindex,nofollow'])], 'og_image' => 'nullable|image|max:1048576', 'remove_og_image' => 'nullable|boolean']);
         unset($data['remove_og_image']);
         if ($request->hasFile('og_image') || $request->boolean('remove_og_image')) {
             $prior = PageSeo::where('page_key', $pageKey)->value('og_image');

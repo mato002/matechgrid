@@ -66,7 +66,7 @@
             </div>
 
             @if($products->isNotEmpty())
-                <div class="products-card-grid">
+                <div @class(['products-card-grid', 'products-card-grid-single' => $products->count() === 1])>
                     @foreach($products as $product)
                         <article class="product-card product-card-premium" style="--card-index: {{ $loop->index }}">
                             <div class="product-visual product-visual-premium visual-{{ $loop->iteration % 3 + 1 }}">
@@ -78,15 +78,12 @@
                                     <div class="product-preview-window">
                                         <div class="product-preview-top"><span class="products-brand-mark">M<span>•</span></span><span>{{ $product->category?->name ?? 'MATECHGRID SOFTWARE' }}</span><i>···</i></div>
                                         <div class="product-preview-content">
-                                            <span class="product-preview-label">SOLUTION OVERVIEW</span>
-                                            <strong>{{ \Illuminate\Support\Str::limit($product->name, 38) }}</strong>
-                                            <div class="product-preview-divider"></div>
-                                            @forelse($product->features->take(2) as $feature)
-                                                <span class="product-preview-feature"><i>✓</i>{{ \Illuminate\Support\Str::limit($feature->feature, 37) }}</span>
-                                            @empty
-                                                <span class="product-preview-feature"><i>✓</i>{{ $product->availability }} solution</span>
-                                                <span class="product-preview-feature"><i>✓</i>Explore the product overview</span>
-                                            @endforelse
+                                            <span class="product-preview-label">PRODUCT DASHBOARD</span>
+                                            <div class="product-preview-dashboard" aria-hidden="true">
+                                                <span class="product-preview-stat"><i></i><i></i></span>
+                                                <span class="product-preview-stat"><i></i><i></i></span>
+                                                <span class="product-preview-chart"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                                            </div>
                                         </div>
                                     </div>
                                 @endif
