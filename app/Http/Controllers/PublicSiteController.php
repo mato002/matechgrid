@@ -21,7 +21,7 @@ class PublicSiteController extends Controller
     public function home()
     {
         return view('site.home', [
-            'products' => Product::with('category')->where('published', true)->where('featured', true)->latest()->take(3)->get(),
+            'products' => Product::with(['category', 'images'])->where('published', true)->where('featured', true)->latest()->take(3)->get(),
             'services' => Service::where('published', true)->take(6)->get(),
             'projects' => Project::where('published', true)->where('featured', true)->take(3)->get(),
             'faqs' => Faq::where('published', true)->orderBy('sort_order')->take(6)->get(),
@@ -44,7 +44,7 @@ class PublicSiteController extends Controller
             ? $request->query('sort')
             : 'featured';
 
-        $productQuery = Product::with(['category', 'features'])
+        $productQuery = Product::with(['category', 'features', 'images'])
             ->where('published', true)
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim()->toString().'%';

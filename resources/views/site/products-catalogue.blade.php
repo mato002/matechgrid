@@ -61,10 +61,11 @@
             @if($products->isNotEmpty())
                 <div @class(['products-card-grid', 'products-card-grid-single' => $products->count() === 1])>
                     @foreach($products as $product)
+                        @php($productImagePath = $product->image ?: $product->images->first()?->path)
                         <article class="product-card product-card-premium" style="--card-index: {{ $loop->index }}">
                             <div class="product-visual product-visual-premium visual-{{ $loop->iteration % 3 + 1 }}">
-                                @if($product->image)
-                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}" alt="{{ $product->name }}" loading="lazy">
+                                @if($productImagePath)
+                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($productImagePath) }}" alt="{{ $product->name }}" loading="lazy">
                                     <span class="product-image-scrim"></span>
                                     <span class="product-image-category">{{ $product->category?->name ?? 'Business software' }}</span>
                                 @else

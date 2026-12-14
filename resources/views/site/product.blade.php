@@ -1,8 +1,10 @@
 @extends('site.layout')
 
+@php($productImagePath = $product->image ?: $product->images->first()?->path)
+
 @section('title', $product->seo_title ?: $product->name.' | MatechGrid Softwares')
 @section('description', $product->seo_description ?: $product->short_description)
-@section('og_image', $product->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) : '')
+@section('og_image', $productImagePath ? \Illuminate\Support\Facades\Storage::disk('public')->url($productImagePath) : '')
 
 @section('content')
     <section class="product-detail-hero">
@@ -46,8 +48,8 @@
                 </div>
 
                 <div class="product-detail-hero-art">
-                    @if($product->image)
-                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}" alt="{{ $product->name }} product preview" fetchpriority="high">
+                    @if($productImagePath)
+                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($productImagePath) }}" alt="{{ $product->name }} product preview" fetchpriority="high">
                     @else
                         <div class="product-detail-preview-card">
                             <span class="product-detail-preview-label">PRODUCT PREVIEW</span>
