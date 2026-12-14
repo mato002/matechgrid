@@ -215,3 +215,4 @@ p{color:#43536b;font-weight:500}
 .admin-sidebar-brand .admin-brand-image{width:145px;max-height:44px;object-fit:contain;flex:none}
 .admin-sidebar-brand .admin-brand-label{color:#718096;font-size:9px;font-weight:800;letter-spacing:.08em}
 .turnstile-floating{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:25;max-width:calc(100vw - 24px);border-radius:4px;background:#fff;box-shadow:0 4px 18px #102b7030}
+.required-mark{color:#dc2626;font-weight:800}

@@ -133,6 +133,35 @@ const initializeAdminPage = () => {
     if (window.adminDelegatedHandlersBound) return;
     window.adminDelegatedHandlersBound = true;
 
+    document.addEventListener('input', (event) => {
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement)) return;
+
+        if (field.matches('[data-slug-target]')) {
+            field.dataset.slugManuallyEdited = 'true';
+            return;
+        }
+
+        if (!field.matches('[data-slug-source]')) return;
+
+        const slugField = field.form?.querySelector('[data-slug-target]');
+        if (!slugField || slugField.dataset.slugManuallyEdited === 'true') return;
+
+        if (slugField.value && slugField.value !== slugField.dataset.generatedValue) {
+            slugField.dataset.slugManuallyEdited = 'true';
+            return;
+        }
+
+        slugField.value = field.value
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9\s-]/g, '')
+            .trim()
+            .replace(/[\s-]+/g, '-');
+        slugField.dataset.generatedValue = slugField.value;
+    });
+
     document.addEventListener('click', async (event) => {
         const trigger = event.target.closest('a[data-admin-modal]');
         if (!trigger || event.defaultPrevented || event.button !== 0
