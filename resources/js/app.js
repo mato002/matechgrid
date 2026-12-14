@@ -25,18 +25,25 @@ const initializeProductImageViewer = () => {
     closeButton.setAttribute('aria-label', 'Close full-screen image');
     closeButton.textContent = '×';
 
-    const fullScreenImage = document.createElement('img');
-    fullScreenImage.alt = '';
-
-    viewer.append(closeButton, fullScreenImage);
+    viewer.append(closeButton);
     document.body.append(viewer);
 
     let activeImage = null;
+    let activeImageParent = null;
+    let activeImageNextSibling = null;
+    let activeImageStyle = null;
 
     const openViewer = (image) => {
         activeImage = image;
-        fullScreenImage.src = image.currentSrc || image.src;
-        fullScreenImage.alt = image.alt;
+        activeImageParent = image.parentNode;
+        activeImageNextSibling = image.nextSibling;
+        activeImageStyle = image.getAttribute('style');
+        image.removeAttribute('style');
+        image.removeAttribute('role');
+        image.removeAttribute('tabindex');
+        image.removeAttribute('aria-haspopup');
+        image.removeAttribute('aria-label');
+        viewer.append(image);
         viewer.showModal();
         closeButton.focus();
     };
@@ -54,8 +61,23 @@ const initializeProductImageViewer = () => {
         }
     });
     viewer.addEventListener('close', () => {
+        if (activeImage && activeImageParent?.isConnected) {
+            const insertionPoint = activeImageNextSibling?.parentNode === activeImageParent
+                ? activeImageNextSibling
+                : null;
+
+            activeImageParent.insertBefore(activeImage, insertionPoint);
+            if (activeImageStyle !== null) {
+                activeImage.setAttribute('style', activeImageStyle);
+            }
+            initializeProductImageViewer();
+        }
+
         activeImage?.focus({ preventScroll: true });
         activeImage = null;
+        activeImageParent = null;
+        activeImageNextSibling = null;
+        activeImageStyle = null;
     });
 
     document.addEventListener('click', (event) => {
