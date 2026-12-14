@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/admin-security.css') }}?v={{ filemtime(public_path('css/admin-security.css')) }}">
-    <link rel="icon" type="image/png" href="{{ $brandFaviconUrl }}">
+    <link rel="icon" href="{{ $brandFaviconUrl }}">
     @if(request()->routeIs('admin.inquiries.show', 'admin.demos.show'))<link rel="stylesheet" href="{{ asset('css/admin-replies.css') }}">@endif
     <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.23/dist/turbo.es2017-esm.min.js"></script>
     @if(file_exists(public_path('build/manifest.json'))) @vite('resources/js/admin.js') @endif
@@ -54,7 +54,7 @@
     $showAdminSecondaryNav = $showContentTabs || $showBrandingTabs || $showAccessTabs;
 @endphp
 <aside id="admin-sidebar" class="admin-sidebar {{ $showAdminSecondaryNav ? 'admin-sidebar-with-tabs' : '' }}" aria-label="Admin navigation">
-        <a class="brand admin-sidebar-brand" href="{{ route('admin.dashboard') }}"><img class="admin-brand-image" src="{{ $brandLogoUrl }}" alt="{{ $companyName }}"><span class="admin-brand-label">ADMIN</span></a>
+        <a class="brand admin-sidebar-brand" href="{{ route('admin.dashboard') }}"><img class="admin-brand-image" src="{{ $brandLogoUrl }}" alt="{{ $companyName }}" style="display:block;width:145px;height:44px;max-width:145px;object-fit:contain;flex:none"><span class="admin-brand-label">ADMIN</span></a>
         <span class="nav-caption">Main modules</span>@if(auth()->user()->hasAdminPermission('dashboard.view'))<a data-turbo-frame="admin-content" href="{{ route('admin.dashboard') }}" @class(['active'=>request()->routeIs('admin.dashboard')])><i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span>Dashboard</span></a>@endif
         @if(auth()->user()->hasAdminPermission('products.manage'))<a data-turbo-frame="admin-content" href="{{ route('admin.catalog.index','products') }}" @class(['active'=>request()->routeIs('admin.catalog.*') && request()->route('kind')==='products'])><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span>Products</span></a>@endif
         @if(auth()->user()->hasAdminPermission('services.manage'))<a data-turbo-frame="admin-content" href="{{ route('admin.catalog.index','services') }}" @class(['active'=>request()->routeIs('admin.catalog.*') && request()->route('kind')==='services'])><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i><span>Services</span></a>@endif

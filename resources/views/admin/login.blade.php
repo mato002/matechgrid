@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#102b70">
     <title>Admin sign in | MatechGrid Softwares</title>
-    <link rel="icon" type="image/png" href="{{ $brandFaviconUrl }}">
+    <link rel="icon" href="{{ $brandFaviconUrl }}">
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin-auth.css') }}">
