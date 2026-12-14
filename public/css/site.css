@@ -264,3 +264,11 @@ p{color:#43536b;font-weight:500}
 .privacy-contact p{margin:0}
 @media(max-width:800px){.privacy-layout{grid-template-columns:1fr;gap:20px}.privacy-contents{position:static}.privacy-contents:not([open]) nav{display:none}.privacy-contents nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px}.privacy-contents nav a{padding:8px 5px}.privacy-section{scroll-margin-top:82px}}
 @media(max-width:600px){.privacy-hero{padding:34px 0 30px}.privacy-hero .breadcrumbs{margin-bottom:22px}.privacy-hero p{font-size:15px}.privacy-meta{margin-top:16px}.privacy-content{padding:25px 0 60px}.privacy-summary{padding:16px;gap:11px;margin-bottom:20px}.privacy-summary-icon{flex-basis:32px;height:32px}.privacy-summary p{font-size:13px}.privacy-contents{padding:14px}.privacy-contents nav{grid-template-columns:1fr}.privacy-section{grid-template-columns:29px minmax(0,1fr);gap:10px;padding-bottom:21px;margin-bottom:20px}.privacy-section-number{width:28px;height:28px;font-size:10px}.privacy-section h2{font-size:19px}.privacy-section p,.privacy-section li{font-size:13px;line-height:1.75}}
+.product-image-viewer-trigger{cursor:zoom-in}
+.product-image-viewer-trigger:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.product-image-viewer{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(7,13,28,.96);color:#fff;overflow:hidden}
+.product-image-viewer::backdrop{background:rgba(7,13,28,.96)}
+.product-image-viewer>img{display:block;width:100%;height:100%;box-sizing:border-box;object-fit:contain;padding:64px 20px 24px}
+.product-image-viewer-close{position:fixed;z-index:1;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:grid;width:46px;height:46px;place-items:center;border:1px solid rgba(255,255,255,.65);border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font:32px/1 Arial,sans-serif;cursor:pointer}
+.product-image-viewer-close:hover{background:rgba(255,255,255,.26)}
+.product-image-viewer-close:focus-visible{outline:3px solid #fff;outline-offset:3px}

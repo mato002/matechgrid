@@ -1,7 +1,85 @@
 let homeHeroInterval = null;
 const desktopHeroMedia = window.matchMedia('(min-width: 981px)');
+const productImageSelector = '.product-visual img, .product-detail-hero-art img, .product-detail-gallery img';
+
+const initializeProductImageViewer = () => {
+    document.querySelectorAll(productImageSelector).forEach((image) => {
+        image.classList.add('product-image-viewer-trigger');
+        image.tabIndex = 0;
+        image.setAttribute('role', 'button');
+        image.setAttribute('aria-haspopup', 'dialog');
+        image.setAttribute('aria-label', `View ${image.alt || 'product'} image full screen`);
+    });
+
+    if (document.documentElement.dataset.productImageViewerInitialized === 'true') {
+        return;
+    }
+
+    const viewer = document.createElement('dialog');
+    viewer.className = 'product-image-viewer';
+    viewer.setAttribute('aria-label', 'Full-screen product image');
+
+    const closeButton = document.createElement('button');
+    closeButton.className = 'product-image-viewer-close';
+    closeButton.type = 'button';
+    closeButton.setAttribute('aria-label', 'Close full-screen image');
+    closeButton.textContent = '×';
+
+    const fullScreenImage = document.createElement('img');
+    fullScreenImage.alt = '';
+
+    viewer.append(closeButton, fullScreenImage);
+    document.body.append(viewer);
+
+    let activeImage = null;
+
+    const openViewer = (image) => {
+        activeImage = image;
+        fullScreenImage.src = image.currentSrc || image.src;
+        fullScreenImage.alt = image.alt;
+        viewer.showModal();
+        closeButton.focus();
+    };
+
+    const closeViewer = () => {
+        if (viewer.open) {
+            viewer.close();
+        }
+    };
+
+    closeButton.addEventListener('click', closeViewer);
+    viewer.addEventListener('click', (event) => {
+        if (event.target === viewer) {
+            closeViewer();
+        }
+    });
+    viewer.addEventListener('close', () => {
+        activeImage?.focus({ preventScroll: true });
+        activeImage = null;
+    });
+
+    document.addEventListener('click', (event) => {
+        const image = event.target instanceof Element ? event.target.closest(productImageSelector) : null;
+
+        if (image) {
+            openViewer(image);
+        }
+    });
+    document.addEventListener('keydown', (event) => {
+        const image = event.target instanceof Element ? event.target.closest(productImageSelector) : null;
+
+        if (image && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            openViewer(image);
+        }
+    });
+
+    document.documentElement.dataset.productImageViewerInitialized = 'true';
+};
 
 const initializeSitePage = () => {
+    initializeProductImageViewer();
+
     const menuButton = document.querySelector('.menu-toggle');
     const siteNavigation = document.querySelector('.nav-links');
 
