@@ -19,21 +19,14 @@
                 </div>
             </div>
 
-            <div class="products-hero-panel" aria-label="MatechGrid software catalogue overview">
-                <div class="products-hero-panel-top"><span class="products-brand-mark">M<span>•</span></span><div><strong>MatechGrid products</strong><small>Software for connected operations</small></div><span class="products-hero-panel-menu">···</span></div>
-                <div class="products-hero-panel-body">
-                    <span class="products-hero-panel-label">THE CATALOGUE</span>
-                    <strong>Business software.<br>More ways to move forward.</strong>
-                    <p>Explore solutions by business need, category, and availability.</p>
-                    <div class="products-hero-categories">@foreach($categories->where('products_count', '>', 0)->take(4) as $category)<span>{{ $category->name }}</span>@endforeach</div>
+            <aside class="products-hero-summary" aria-label="Catalogue at a glance">
+                <div class="products-hero-stats">
+                    <div><strong>{{ number_format($catalogStats['products']) }}</strong><span>published solutions</span></div>
+                    <div><strong>{{ $categories->where('products_count', '>', 0)->count() }}</strong><span>business categories</span></div>
                 </div>
-                <div class="products-hero-panel-bottom"><span><i></i> {{ number_format($catalogStats['products']) }} published {{ \Illuminate\Support\Str::plural('solution', $catalogStats['products']) }}</span><a href="#product-catalogue" aria-label="Browse the product catalogue">↘</a></div>
-            </div>
-        </div>
-        <div class="container products-proof-row">
-            <div><span class="products-proof-icon">01</span><span><strong>Start with a clear need</strong><small>Browse by category and business workflow.</small></span></div>
-            <div><span class="products-proof-icon">02</span><span><strong>Choose your starting point</strong><small>Available, customizable, or coming soon.</small></span></div>
-            <div><span class="products-proof-icon">03</span><span><strong>Shape the right fit</strong><small>Talk through your requirements with our team.</small></span></div>
+                <p class="products-hero-summary-note">Filter by category, availability, or the workflow you need to improve.</p>
+                <a class="products-hero-summary-contact" href="{{ route('contact', ['type' => 'quote']) }}">Need a tailored fit? <span>Talk to our team ↗</span></a>
+            </aside>
         </div>
     </section>
 
