@@ -86,10 +86,15 @@
                             <div class="product-premium-content">
                                 <div class="product-premium-meta"><span>{{ $product->category?->name ?? 'Business software' }}</span><span class="product-availability product-availability-{{ \Illuminate\Support\Str::slug($product->availability) }}"><i></i>{{ $product->availability }}</span></div>
                                 <h3>{{ $product->name }}</h3>
-                                <p class="product-premium-description">{{ $product->short_description }}</p>
-                                @if($product->features->isNotEmpty())
-                                    <div class="product-feature-chips">@foreach($product->features->take(2) as $feature)<span>{{ \Illuminate\Support\Str::limit($feature->feature, 28) }}</span>@endforeach</div>
-                                @endif
+                                <details class="mobile-card-more">
+                                    <summary><span>Quick details</span><i class="fa-solid fa-plus" aria-hidden="true"></i></summary>
+                                    <div class="mobile-card-more-content">
+                                        <p class="product-premium-description">{{ $product->short_description }}</p>
+                                        @if($product->features->isNotEmpty())
+                                            <div class="product-feature-chips">@foreach($product->features->take(2) as $feature)<span>{{ \Illuminate\Support\Str::limit($feature->feature, 28) }}</span>@endforeach</div>
+                                        @endif
+                                    </div>
+                                </details>
                                 <div class="product-card-actions">
                                     <a class="product-card-link" href="{{ route('products.show', $product->slug) }}"><span>Product details</span><span aria-hidden="true">↗</span></a>
                                     @if($product->product_url)
