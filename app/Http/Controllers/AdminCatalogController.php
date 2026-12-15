@@ -31,7 +31,9 @@ class AdminCatalogController extends Controller
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where($kind === 'products' ? 'name' : 'title', 'like', '%'.$request->q.'%')->orWhere($kind === 'products' ? 'short_description' : 'description', 'like', '%'.$request->q.'%')))
             ->when($request->filled('status'), fn ($q) => $q->where('published', $request->status === 'published'))
             ->when($kind === 'products' && $request->filled('availability'), fn ($q) => $q->where('availability', $request->availability))
-            ->latest()->paginate(20)->withQueryString();
+            ->when($kind === 'services', fn ($q) => $q->orderBy('sort_order')->orderBy('title'))
+            ->when($kind === 'products', fn ($q) => $q->latest())
+            ->paginate(20)->withQueryString();
 
         return view('admin.catalog-index', compact('kind', 'items'));
     }
@@ -39,6 +41,10 @@ class AdminCatalogController extends Controller
     public function create(string $kind)
     {
         $model = $this->model($kind);
+        if ($kind === 'services') {
+            $model->sort_order = ((int) Service::max('sort_order')) + 1;
+            $model->homepage_featured = true;
+        }
 
         return view('admin.catalog-form', ['kind' => $kind, 'item' => $model, 'categories' => ProductCategory::orderBy('name')->get()]);
     }
@@ -63,6 +69,10 @@ class AdminCatalogController extends Controller
         $data['slug'] = str(($data['slug'] ?? null) ?: ($data['name'] ?? $data['title']))->slug()->toString();
         $this->applyImage($request, $data);
         $data['published'] = $request->boolean('published');
+        if ($kind === 'services') {
+            $data['homepage_featured'] = $request->boolean('homepage_featured');
+            $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        }
         if ($kind === 'products') {
             $data['featured'] = $request->boolean('featured');
         }
@@ -107,6 +117,10 @@ class AdminCatalogController extends Controller
             $data['featured'] = $request->boolean('featured');
         }
         $data['published'] = $request->boolean('published');
+        if ($kind === 'services') {
+            $data['homepage_featured'] = $request->boolean('homepage_featured');
+            $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        }
         DB::transaction(function () use ($data, $request, $kind, $model) {
             if ($kind === 'products') {
                 $data['product_category_id'] = $this->category($request);
@@ -152,7 +166,7 @@ class AdminCatalogController extends Controller
     {
         $titleField = $kind === 'products' ? 'name' : 'title';
 
-        return $request->validate([$titleField => 'required|string|max:190', 'slug' => ['nullable', 'string', 'max:190', Rule::unique($kind === 'products' ? 'products' : 'services', 'slug')->ignore($id)], 'category_name' => $kind === 'products' ? 'nullable|string|max:120' : 'nullable', 'short_description' => $kind === 'products' ? 'required|string|max:500' : 'nullable', 'description' => $kind === 'products' ? 'nullable|string|max:20000' : 'required|string|max:20000', 'details' => 'nullable|string|max:20000', 'availability' => $kind === 'products' ? 'required|in:Available,Customizable,Coming Soon,Private Deployment' : 'nullable', 'product_url' => $kind === 'products' ? 'nullable|url:http,https|max:2048' : 'prohibited', 'features' => $kind === 'products' ? 'nullable|string|max:5000' : 'nullable', 'product_faqs' => $kind === 'products' ? 'nullable|string|max:10000' : 'nullable', 'target_customers' => $kind === 'products' ? 'nullable|string|max:2000' : 'nullable', 'deployment_options' => $kind === 'products' ? 'nullable|string|max:2000' : 'nullable', 'seo_title' => 'nullable|string|max:190', 'seo_description' => 'nullable|string|max:320', 'image' => 'nullable|image|max:1048576', 'remove_image' => 'nullable|boolean', 'gallery' => 'nullable|array|max:12', 'gallery.*' => 'image|max:1048576', 'published' => 'nullable|boolean', 'featured' => 'nullable|boolean']);
+        return $request->validate([$titleField => 'required|string|max:190', 'slug' => ['nullable', 'string', 'max:190', Rule::unique($kind === 'products' ? 'products' : 'services', 'slug')->ignore($id)], 'category_name' => $kind === 'products' ? 'nullable|string|max:120' : 'nullable', 'short_description' => $kind === 'products' ? 'required|string|max:500' : 'nullable', 'description' => $kind === 'products' ? 'nullable|string|max:20000' : 'required|string|max:20000', 'details' => 'nullable|string|max:20000', 'availability' => $kind === 'products' ? 'required|in:Available,Customizable,Coming Soon,Private Deployment' : 'nullable', 'product_url' => $kind === 'products' ? 'nullable|url:http,https|max:2048' : 'prohibited', 'features' => $kind === 'products' ? 'nullable|string|max:5000' : 'nullable', 'product_faqs' => $kind === 'products' ? 'nullable|string|max:10000' : 'nullable', 'target_customers' => $kind === 'products' ? 'nullable|string|max:2000' : 'nullable', 'deployment_options' => $kind === 'products' ? 'nullable|string|max:2000' : 'nullable', 'seo_title' => 'nullable|string|max:190', 'seo_description' => 'nullable|string|max:320', 'image' => 'nullable|image|max:1048576', 'remove_image' => 'nullable|boolean', 'gallery' => 'nullable|array|max:12', 'gallery.*' => 'image|max:1048576', 'published' => 'nullable|boolean', 'featured' => 'nullable|boolean', 'homepage_featured' => $kind === 'services' ? 'nullable|boolean' : 'prohibited', 'sort_order' => $kind === 'services' ? 'required|integer|min:0|max:9999' : 'prohibited']);
     }
 
     private function applyImage(Request $request, array &$data): void

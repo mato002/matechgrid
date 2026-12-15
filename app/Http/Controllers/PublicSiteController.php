@@ -22,7 +22,12 @@ class PublicSiteController extends Controller
     {
         return view('site.home', [
             'products' => Product::with(['category', 'images'])->where('published', true)->where('featured', true)->latest()->take(3)->get(),
-            'services' => Service::where('published', true)->take(6)->get(),
+            'services' => Service::where('published', true)
+                ->where('homepage_featured', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->take(6)
+                ->get(),
             'projects' => Project::where('published', true)->where('featured', true)->take(3)->get(),
             'faqs' => Faq::where('published', true)->orderBy('sort_order')->take(6)->get(),
             'testimonials' => Testimonial::where('approved', true)->where('published', true)->latest()->take(3)->get(),
@@ -100,7 +105,7 @@ class PublicSiteController extends Controller
 
     public function services()
     {
-        $services = Service::where('published', true)->orderBy('title')->paginate(9)->withQueryString();
+        $services = Service::where('published', true)->orderBy('sort_order')->orderBy('title')->paginate(9)->withQueryString();
         $servicesHeroImage = Setting::get('services_hero_image');
 
         return view('site.services', compact('services', 'servicesHeroImage'));
@@ -127,12 +132,15 @@ class PublicSiteController extends Controller
 
     public function blog(Request $request)
     {
-        $posts = Post::with(['category', 'author'])->where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())
+        $postsQuery = Post::with(['category', 'author'])->where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($s) => $s->where('title', 'like', '%'.$request->q.'%')->orWhere('excerpt', 'like', '%'.$request->q.'%')->orWhere('body', 'like', '%'.$request->q.'%')))
-            ->when($request->filled('category'), fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $request->category)))
-            ->orderByDesc('featured')->orderByDesc('published_at')->paginate(9)->withQueryString();
+            ->when($request->filled('category'), fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $request->category)));
+        $featuredPost = (clone $postsQuery)->where('featured', true)->orderByDesc('published_at')->first();
+        $posts = (clone $postsQuery)
+            ->when($featuredPost, fn ($q) => $q->where('id', '!=', $featuredPost->id))
+            ->orderByDesc('published_at')->paginate(9)->withQueryString();
 
-        return view('site.blog', ['posts' => $posts, 'categories' => BlogCategory::orderBy('name')->get()]);
+        return view('site.blog', ['posts' => $posts, 'featuredPost' => $featuredPost, 'categories' => BlogCategory::orderBy('name')->get()]);
     }
 
     public function post(Post $post)
