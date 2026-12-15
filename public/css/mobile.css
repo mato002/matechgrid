@@ -318,6 +318,240 @@
     }
 }
 
+@media (max-width: 700px) {
+    body {
+        background: #f3f6fb;
+        color: #172b49;
+        line-height: 1.6;
+    }
+
+    main > .section {
+        padding: 12px 0;
+        background: transparent;
+    }
+
+    main > .section > .container {
+        width: min(calc(100% - 28px), 560px);
+        padding: 24px 18px;
+        border: 1px solid #e3eaf3;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 8px 22px #16365b0b;
+    }
+
+    main > .section.section-muted > .container {
+        background: #fafdff;
+    }
+
+    .page-hero {
+        padding: 38px 0 132px;
+        background: linear-gradient(155deg, #f7faff 0%, #edf4fd 100%);
+    }
+
+    .page-hero:after {
+        right: 14px;
+        bottom: 14px;
+        left: 14px;
+        height: 96px;
+        border-radius: 12px;
+        background-position: center 44%;
+    }
+
+    .page-hero .breadcrumbs {
+        margin-bottom: 17px;
+        font-size: 12px;
+    }
+
+    .page-hero .eyebrow {
+        margin-bottom: 13px;
+        font-size: 10px;
+    }
+
+    .page-hero h1,
+    .hero h1,
+    .products-hero-copy h1,
+    .service-hero-copy h1,
+    .about-hero-copy h1,
+    .product-detail-brand-lockup h1 {
+        font-size: clamp(2.15rem, 9vw, 2.7rem);
+        line-height: 1.08;
+        letter-spacing: -.045em;
+    }
+
+    main p {
+        font-size: 15px;
+        line-height: 1.65;
+    }
+
+    main > .section h2 {
+        margin-bottom: 13px;
+        font-size: clamp(1.7rem, 7.5vw, 2rem);
+        line-height: 1.12;
+    }
+
+    .section-head {
+        gap: 9px;
+        margin-bottom: 20px;
+    }
+
+    .section-head .eyebrow {
+        margin-bottom: 9px;
+        font-size: 10px;
+    }
+
+    .section-head > p,
+    .section-intro {
+        margin-bottom: 0;
+        font-size: 14px;
+    }
+
+    .card-grid,
+    .project-grid {
+        gap: 13px;
+    }
+
+    .card-grid > .product-card,
+    .card-grid > .content-panel,
+    .project-grid > .project-card {
+        overflow: hidden;
+        border: 1px solid #e1e8f1;
+        border-radius: 11px;
+        background: #fff;
+        box-shadow: 0 5px 16px #1539650b;
+    }
+
+    .card-content,
+    .content-panel {
+        padding: 19px;
+    }
+
+    .process-grid {
+        gap: 9px;
+        border: 0;
+    }
+
+    .process-grid > div {
+        min-height: 112px;
+        padding: 14px;
+        border: 1px solid #e1e8f1;
+        border-radius: 10px;
+        background: #fbfdff;
+    }
+
+    .process-grid h3 {
+        margin-top: 12px;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .process-grid i {
+        right: 14px;
+        bottom: 11px;
+    }
+
+    .faq-list details {
+        margin-bottom: 8px;
+        padding: 0 13px 13px;
+        border: 1px solid #e4eaf2;
+        border-radius: 9px;
+        background: #fff;
+    }
+
+    .faq-list details:first-child {
+        border-top: 1px solid #e4eaf2;
+    }
+
+    .tech-strip {
+        margin: 12px 0;
+        padding: 22px 0;
+        border-block: 1px solid #e4eaf2;
+        background: #fff;
+    }
+
+    .tech-strip .container {
+        gap: 13px;
+    }
+
+    .tech-strip .container > span {
+        color: #74849b;
+        font-size: 9px;
+        letter-spacing: .13em;
+    }
+
+    .tech-strip .container > div {
+        gap: 8px;
+    }
+
+    .tech-strip .container > div > b {
+        padding: 6px 9px;
+        border: 1px solid #e1e9f3;
+        border-radius: 999px;
+        background: #f8fbff;
+        color: #334b6b;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .industries-band {
+        padding: 46px 0;
+    }
+
+    .industry-list {
+        gap: 0 14px;
+    }
+
+    .industry-list > div {
+        min-height: 48px;
+        padding: 9px 0;
+        font-size: 12px;
+        line-height: 1.35;
+    }
+
+    .cta-section {
+        padding: 38px 0;
+    }
+
+    .cta-inner h2 {
+        font-size: clamp(1.8rem, 8vw, 2.15rem);
+    }
+
+    .page-content {
+        padding: 24px 0 48px;
+        background: #f3f6fb;
+    }
+
+    .page-content .container > .card-grid {
+        margin-top: 14px;
+    }
+
+    .empty-state,
+    .products-empty-state {
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 6px 18px #16365b0b;
+    }
+
+    .actions:not(.product-detail-actions) {
+        gap: 8px;
+    }
+
+    .actions:not(.product-detail-actions) .button-outline {
+        border-color: #cdd9e8;
+        background: #fff;
+    }
+}
+
+@media (max-width: 400px) {
+    .footer .footer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .footer .footer-brand-column,
+    .footer .footer-qr {
+        grid-column: auto;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .hero-slide,
     .page-hero:before,

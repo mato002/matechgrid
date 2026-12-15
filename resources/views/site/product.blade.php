@@ -44,6 +44,9 @@
                     <div class="actions product-detail-actions">
                         <a class="button" href="{{ route('contact', ['type' => 'demo', 'product' => $product->name]) }}">Request a demo <span aria-hidden="true">↗</span></a>
                         <a class="button button-outline" href="{{ route('contact', ['type' => 'quote', 'product' => $product->name]) }}">Request a quote</a>
+                        @if($product->product_url)
+                            <a class="button button-product-launch" href="{{ $product->product_url }}" target="_blank" rel="noopener noreferrer">Open product <span aria-hidden="true">↗</span></a>
+                        @endif
                     </div>
                 </div>
 
@@ -184,6 +187,7 @@
                                 </div>
                                 <p>{{ $item->short_description }}</p>
                                 <a class="text-link" href="{{ route('products.show', $item->slug) }}">View details <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                                @if($item->product_url)<a class="home-product-launch-link" href="{{ $item->product_url }}" target="_blank" rel="noopener noreferrer">Open product ↗</a>@endif
                             </div>
                         </article>
                     @endforeach

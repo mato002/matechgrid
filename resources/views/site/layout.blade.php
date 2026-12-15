@@ -39,7 +39,7 @@
     @if(request()->routeIs('contact') && config('services.turnstile.site_key') && config('services.turnstile.secret_key'))<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>@endif
     <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.23/dist/turbo.es2017-esm.min.js"></script>
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}"><link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">@if(file_exists(public_path('build/manifest.json'))){{ app(\Illuminate\Foundation\Vite::class)->fonts('open-sans') }}@vite(['resources/css/app.css','resources/js/app.js'])@endif @if(request()->routeIs('products.index'))<link rel="stylesheet" href="{{ asset('css/products.css') }}?v={{ filemtime(public_path('css/products.css')) }}">@endif @if(request()->routeIs('products.show'))<link rel="stylesheet" href="{{ asset('css/product-detail.css') }}?v={{ filemtime(public_path('css/product-detail.css')) }}">@endif @if(request()->routeIs('about','services.index','services.show'))<link rel="stylesheet" href="{{ asset('css/company-pages.css') }}">@endif
-    <link rel="stylesheet" href="{{ asset('css/typography.css') }}"><link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/typography.css') }}"><link rel="stylesheet" href="{{ asset('css/mobile.css') }}?v={{ filemtime(public_path('css/mobile.css')) }}">
 </head>
 <body>
 <header class="site-header"><div class="container nav-wrap">

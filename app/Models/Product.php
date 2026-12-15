@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 class Product extends Model
 {
     protected $fillable = [
-        'product_category_id', 'name', 'slug', 'short_description', 'description', 'availability', 'image',
+        'product_category_id', 'name', 'slug', 'short_description', 'description', 'availability', 'product_url', 'image',
         'target_customers', 'deployment_options', 'featured', 'published', 'seo_title', 'seo_description',
         'brand_logo_path', 'brand_icon_path', 'brand_favicon_path', 'brand_logo_light_path', 'brand_logo_dark_path',
         'brand_primary_color', 'brand_secondary_color', 'brand_font_family',

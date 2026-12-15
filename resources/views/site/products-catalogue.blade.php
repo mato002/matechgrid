@@ -90,7 +90,12 @@
                                 @if($product->features->isNotEmpty())
                                     <div class="product-feature-chips">@foreach($product->features->take(2) as $feature)<span>{{ \Illuminate\Support\Str::limit($feature->feature, 28) }}</span>@endforeach</div>
                                 @endif
-                                <a class="product-card-link" href="{{ route('products.show', $product->slug) }}"><span>Explore solution</span><span aria-hidden="true">↗</span></a>
+                                <div class="product-card-actions">
+                                    <a class="product-card-link" href="{{ route('products.show', $product->slug) }}"><span>Product details</span><span aria-hidden="true">↗</span></a>
+                                    @if($product->product_url)
+                                        <a class="product-card-launch-link" href="{{ $product->product_url }}" target="_blank" rel="noopener noreferrer">Open product <span aria-hidden="true">↗</span></a>
+                                    @endif
+                                </div>
                             </div>
                         </article>
                     @endforeach
