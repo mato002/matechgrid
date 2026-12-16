@@ -3,7 +3,50 @@ import 'sweetalert2/dist/sweetalert2.min.css';
 
 window.Swal = Swal;
 
+const initializeProfileTabs = () => {
+    const tabList = document.querySelector('[data-profile-tabs]');
+    if (!tabList || tabList.dataset.initialized === 'true') return;
+
+    const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls'))).filter(Boolean);
+    if (!tabs.length || !panels.length) return;
+
+    const activateTab = (selectedTab, moveFocus = false) => {
+        tabs.forEach((tab) => {
+            const isSelected = tab === selectedTab;
+            tab.setAttribute('aria-selected', String(isSelected));
+            tab.tabIndex = isSelected ? 0 : -1;
+            const panel = document.getElementById(tab.getAttribute('aria-controls'));
+            if (panel) panel.hidden = !isSelected;
+        });
+
+        if (moveFocus) selectedTab.focus();
+    };
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activateTab(tab));
+        tab.addEventListener('keydown', (event) => {
+            let nextIndex = null;
+            if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+            if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+            if (event.key === 'Home') nextIndex = 0;
+            if (event.key === 'End') nextIndex = tabs.length - 1;
+            if (nextIndex === null) return;
+
+            event.preventDefault();
+            activateTab(tabs[nextIndex], true);
+        });
+    });
+
+    tabList.dataset.initialized = 'true';
+    const priorityPanel = panels.find((panel) => panel.querySelector('.admin-profile-error, .admin-alert-error, .admin-recovery-codes, .admin-security-setup'));
+    const priorityTab = tabs.find((tab) => tab.getAttribute('aria-controls') === priorityPanel?.id);
+    activateTab(priorityTab || tabs[0]);
+};
+
 const initializeAdminPage = () => {
+    initializeProfileTabs();
+
     document.querySelectorAll('.admin-table tbody tr').forEach((row) => {
         if (row.dataset.adminActionsReady === 'true') return;
         const actionCell = row.lastElementChild;
