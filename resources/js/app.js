@@ -1,9 +1,11 @@
 let homeHeroInterval = null;
 const desktopHeroMedia = window.matchMedia('(min-width: 981px)');
-const productImageSelector = '.product-visual img, .product-detail-hero-art img, .product-detail-gallery img';
+const productImageSelector = '.product-visual img, .product-visual-premium img, .product-detail-hero-art img, .product-detail-gallery img';
 
 const initializeProductImageViewer = () => {
     document.querySelectorAll(productImageSelector).forEach((image) => {
+        image.closest('.product-visual, .product-visual-premium, .product-detail-hero-art, .product-detail-gallery figure')
+            ?.classList.add('product-image-viewer-frame');
         image.classList.add('product-image-viewer-trigger');
         image.tabIndex = 0;
         image.setAttribute('role', 'button');
@@ -81,7 +83,9 @@ const initializeProductImageViewer = () => {
     });
 
     document.addEventListener('click', (event) => {
-        const image = event.target instanceof Element ? event.target.closest(productImageSelector) : null;
+        const clickedElement = event.target instanceof Element ? event.target : null;
+        const image = clickedElement?.closest(productImageSelector)
+            ?? clickedElement?.closest('.product-image-viewer-frame')?.querySelector('img');
 
         if (image) {
             openViewer(image);

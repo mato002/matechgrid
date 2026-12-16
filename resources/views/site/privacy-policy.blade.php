@@ -65,7 +65,7 @@
 
                 <section id="cookies" class="privacy-section">
                     <span class="privacy-section-number">05</span><div><h2>Cookies and third-party services</h2>
-                    <p>The website uses a necessary session cookie to support basic site functions and protect form submissions. Your browser also sends standard connection information when it requests a page.</p>
+                    <p>The website uses a necessary session cookie to support basic site functions and protect form submissions. If you choose cookie preferences, we store that choice in a first-party cookie for up to six months. Essential cookies remain active; analytics and marketing options are off unless you enable them. No analytics or marketing scripts are currently configured on this website. Your browser also sends standard connection information when it requests a page.</p>
                     <p>When the contact form's anti-spam check is enabled, the form loads Cloudflare Turnstile. Cloudflare may process technical information, including your IP address and browser signals, to assess whether a submission is automated. The site also loads a navigation script from the jsDelivr content delivery network. These providers receive standard connection information when your browser requests their resources.</p>
                     <p>Links to our social profiles or other external websites take you to services with their own privacy notices. This website does not control how those services handle information after you leave our site.</p></div>
                 </section>
