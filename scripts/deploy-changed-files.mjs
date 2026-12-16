@@ -56,8 +56,10 @@ if (fullUpload) {
     if (frontendChanged) console.log(`Including ${[...uploads].filter((file) => file.startsWith('public/build/')).length} built frontend asset(s).`);
 }
 
-for (const file of ['bootstrap/cache/packages.php', 'bootstrap/cache/services.php', 'bootstrap/cache/events.php']) {
-    if (existsSync(file)) uploads.add(file);
+if (includeVendor) {
+    for (const file of ['bootstrap/cache/packages.php', 'bootstrap/cache/services.php', 'bootstrap/cache/events.php']) {
+        if (existsSync(file)) uploads.add(file);
+    }
 }
 
 const uploadList = [...uploads].filter((file) => existsSync(file) && isDeployable(file, includeVendor)).sort();
