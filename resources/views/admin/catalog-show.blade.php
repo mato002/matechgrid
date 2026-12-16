@@ -26,6 +26,9 @@
             </div>
             @if ($item->image)
                 <img class="admin-detail-hero" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->image) }}" alt="{{ $title }}">
+            @elseif ($kind === 'services')
+                <img class="admin-detail-hero" src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&amp;fit=crop&amp;w=1400&amp;q=84" alt="Default preview for {{ $title }}">
+                <p class="admin-detail-image-note" style="margin:-10px 0 12px;color:#78869a;font-size:12px">No service image has been uploaded. This is the same default preview shown on the public service page. Use Edit to add a service image.</p>
             @endif
             <h2>{{ $kind === 'products' ? 'Overview' : 'Service overview' }}</h2>
             @if ($kind === 'products')
