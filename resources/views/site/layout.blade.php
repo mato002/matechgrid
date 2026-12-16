@@ -36,7 +36,52 @@
     <meta name="robots" content="{{ $pageSeo?->robots ?: 'index,follow' }}"><meta property="og:title" content="{{ $seoTitle }}"><meta property="og:description" content="{{ $seoDescription }}"><meta property="og:type" content="website"><meta property="og:url" content="{{ $pageSeo?->canonical_url ?: url()->current() }}"><meta property="og:image" content="{{ $ogImageUrl }}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{{ $seoTitle }}"><meta name="twitter:description" content="{{ $seoDescription }}"><meta name="twitter:image" content="{{ $ogImageUrl }}">
     <link rel="canonical" href="{{ $pageSeo?->canonical_url ?: url()->current() }}"><meta name="theme-color" content="#102b70"><link rel="icon" type="image/png" sizes="512x512" href="{{ $brandFaviconUrl }}">
     <script type="application/ld+json">{{ json_encode($organizationSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) }}</script>
-    @if(request()->routeIs('contact') && config('services.turnstile.site_key') && config('services.turnstile.secret_key'))<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>@endif
+    @if(config('services.turnstile.site_key') && config('services.turnstile.secret_key'))
+        <script>
+            window.matechGridTurnstileSuccess = (token) => {
+                const responseField = document.querySelector('#contact-form input[name="cf-turnstile-response"]');
+
+                if (responseField) {
+                    responseField.value = token;
+                }
+            };
+            window.matechGridTurnstileExpired = () => {
+                const responseField = document.querySelector('#contact-form input[name="cf-turnstile-response"]');
+
+                if (responseField) {
+                    responseField.value = '';
+                }
+            };
+            window.matechGridTurnstileRender = () => {
+                const widget = document.getElementById('matechgrid-turnstile');
+
+                if (!widget || !window.turnstile || widget.dataset.widgetId) {
+                    return;
+                }
+
+                widget.dataset.widgetId = window.turnstile.render(widget, {
+                    sitekey: widget.dataset.sitekey,
+                    theme: 'light',
+                    appearance: 'always',
+                    callback: window.matechGridTurnstileSuccess,
+                    'expired-callback': window.matechGridTurnstileExpired,
+                    'error-callback': window.matechGridTurnstileExpired,
+                });
+            };
+            document.addEventListener('turbo:load', window.matechGridTurnstileRender);
+            document.addEventListener('turbo:before-cache', () => {
+                const widget = document.getElementById('matechgrid-turnstile');
+
+                if (widget && widget.dataset.widgetId && window.turnstile) {
+                    window.turnstile.remove(widget.dataset.widgetId);
+                    widget.innerHTML = '';
+                    delete widget.dataset.widgetId;
+                    window.matechGridTurnstileExpired();
+                }
+            });
+        </script>
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=matechGridTurnstileRender" async defer></script>
+    @endif
     <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.23/dist/turbo.es2017-esm.min.js"></script>
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}"><link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">@if(file_exists(public_path('build/manifest.json'))){{ app(\Illuminate\Foundation\Vite::class)->fonts('open-sans') }}@vite(['resources/css/app.css','resources/js/app.js'])@endif @if(request()->routeIs('products.index'))<link rel="stylesheet" href="{{ asset('css/products.css') }}?v={{ filemtime(public_path('css/products.css')) }}">@endif @if(request()->routeIs('products.show'))<link rel="stylesheet" href="{{ asset('css/product-detail.css') }}?v={{ filemtime(public_path('css/product-detail.css')) }}">@endif @if(request()->routeIs('about','services.index','services.show'))<link rel="stylesheet" href="{{ asset('css/company-pages.css') }}">@endif
     <link rel="stylesheet" href="{{ asset('css/typography.css') }}"><link rel="stylesheet" href="{{ asset('css/mobile.css') }}?v={{ filemtime(public_path('css/mobile.css')) }}">
@@ -49,4 +94,5 @@
 </div></header>
 <main>@if(session('success'))<div class="container"><div class="alert-success" role="status">{{ session('success') }}</div></div>@endif @if($errors->any())<div class="container"><div class="form-error-summary" role="alert"><strong>Please review the highlighted form fields.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>@endif @yield('content')</main>
 <footer class="footer"><div class="container footer-grid"><div class="footer-brand-column"><a class="brand brand-light" href="{{ route('home') }}"><img src="{{ $brandLogoUrl }}" alt="{{ $companyName }}" style="max-height:46px;max-width:230px;object-fit:contain"></a><p class="footer-copy">{{ \App\Models\Setting::get('footer_description', 'Building thoughtful software and technology solutions that help businesses move forward.') }}</p><section class="footer-social" aria-label="Social media"><h4>Follow us</h4><div class="social-links">@php($socialProfiles = [['linkedin_url', 'LinkedIn', 'fa-linkedin-in', 'linkedin'], ['facebook_url', 'Facebook', 'fa-facebook-f', 'facebook'], ['instagram_url', 'Instagram', 'fa-instagram', 'instagram']])@foreach($socialProfiles as [$key, $label, $icon, $network])@php($profileUrl = \App\Models\Setting::get($key))@if($profileUrl)<a class="social-logo social-logo-{{ $network }}" href="{{ $profileUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $label }} (opens in a new tab)"><i class="fa-brands {{ $icon }}" aria-hidden="true"></i></a>@else<span class="social-logo social-logo-{{ $network }} is-unconfigured" role="img" aria-label="{{ $label }} profile link not set" title="Add the {{ $label }} profile URL in website settings"><i class="fa-brands {{ $icon }}" aria-hidden="true"></i></span>@endif @endforeach</div></section></div><details open class="footer-mobile-group"><summary><span><i class="fa-solid fa-compass" aria-hidden="true"></i> Explore</span><i class="fa-solid fa-plus" aria-hidden="true"></i></summary><div class="footer-mobile-group-content"><a href="{{ route('about') }}"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> About us</a><a href="{{ route('products.index') }}"><i class="fa-solid fa-cubes" aria-hidden="true"></i> Products</a><a href="{{ route('services.index') }}"><i class="fa-solid fa-gears" aria-hidden="true"></i> Services</a><a href="{{ route('portfolio.index') }}"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> Portfolio</a><a href="{{ route('blog.index') }}"><i class="fa-solid fa-newspaper" aria-hidden="true"></i> Insights</a></div></details><details open class="footer-mobile-group"><summary><span><i class="fa-solid fa-address-book" aria-hidden="true"></i> Get in touch</span><i class="fa-solid fa-plus" aria-hidden="true"></i></summary><div class="footer-mobile-group-content">@if(\App\Models\Setting::get('email'))<a href="mailto:{{ \App\Models\Setting::get('email') }}">{{ \App\Models\Setting::get('email') }}</a>@endif @if(\App\Models\Setting::get('phone'))<a href="tel:{{ \App\Models\Setting::get('phone') }}">{{ \App\Models\Setting::get('phone') }}</a>@endif <a href="{{ route('contact') }}"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Contact our team</a></div></details><details open class="footer-mobile-group"><summary><span><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Information</span><i class="fa-solid fa-plus" aria-hidden="true"></i></summary><div class="footer-mobile-group-content"><a href="{{ route('privacy') }}"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacy policy</a><a href="{{ route('terms') }}"><i class="fa-solid fa-file-contract" aria-hidden="true"></i> Terms and conditions</a><a href="{{ route('industries') }}"><i class="fa-solid fa-industry" aria-hidden="true"></i> Industries</a></div></details><details open class="footer-qr footer-mobile-group"><summary><span><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Access this system</span><i class="fa-solid fa-plus" aria-hidden="true"></i></summary><div class="footer-mobile-group-content"><a href="{{ url('/') }}" aria-label="Open {{ $companyName }}"><span class="footer-qr-image">{!! $systemQrCode !!}</span><span>Scan to visit</span></a></div></details></div><div class="container footer-bottom"><span>{{ str_replace(['{year}','{company}'],[date('Y'),\App\Models\Setting::get('company_name','MatechGrid Softwares')],\App\Models\Setting::get('copyright_text','© {year} {company}. All rights reserved.')) }}</span><span>{{ \App\Models\Setting::get('tagline','Building Technology. Powering Businesses.') }}</span></div></footer>
+@if(config('services.turnstile.site_key') && config('services.turnstile.secret_key'))<div class="turnstile-floating" aria-label="Cloudflare security verification"><div id="matechgrid-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"></div></div>@endif
 <script>(()=>{const groups=document.querySelectorAll(".footer-mobile-group");const mobile=window.matchMedia("(max-width: 700px)");const sync=()=>groups.forEach(group=>{group.open=!mobile.matches;});sync();mobile.addEventListener("change",sync);})();</script></body></html>
